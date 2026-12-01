@@ -10,6 +10,7 @@ Open `index.html` in a modern browser. No server, build step, framework or accou
 - Creates vocabulary concepts from division, charge and canton names when you open Vocabulary or export.
 - Lets you add alternative terms to each vocabulary concept.
 - Calculates numeric fractions such as `1/5` and `2/3`, and decimals such as `0.2`, without vocabulary entries. Overlay widths can be written as `circle width 1/5`; rotations such as `star rotated 35deg` are clockwise.
+- Edit object positions, circle diameters, and polygon points in the flag's ratio units (for example, x=1.5 and y=2 on a 3:2 flag); coordinates are saved proportionally.
 - Exports/imports the whole database as one JSON file.
 
 ## Important prototype notes
