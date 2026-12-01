@@ -18,7 +18,7 @@
 .locked-format button,.line-tools button{flex:0 0 auto}
 .description-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
 .description-heading p{margin:0}
-.locked-lines{display:flex;flex-direction:column;gap:8px}
+.locked-lines{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .game-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #dfe3e8;border-radius:8px;padding:10px 12px;background:#fff}
 .game-line-text{overflow-wrap:anywhere}
 .game-line small{display:block;margin-top:4px;color:#697582}
@@ -30,6 +30,16 @@
 .line-entry .wrap{grid-column:1}
 .line-entry button{grid-column:2;grid-row:1;align-self:end}
 .line-entry textarea{min-height:70px}
+.game-color-controls{display:grid;gap:7px;margin-top:8px}
+.color-tokens{display:flex;flex-wrap:wrap;gap:7px}
+.color-token{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;background:#f4f6f7;color:#263542;border:1px solid #d6dde4;font-size:.78rem}
+.color-token.active{border-color:#547b9b;background:#edf5fa}
+.color-dot{position:relative;width:24px;height:24px;flex:0 0 24px;border:1px solid #26354255;border-radius:50%;background:var(--swatch)}
+.color-pencil{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:13px;height:13px;border:1px solid #bac3ca;border-radius:50%;background:#fff;font-size:9px;line-height:1}
+.color-range{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 8px;border:1px solid #e0e5e9;border-radius:7px;background:#f8f9fa}
+.color-range-label{font-size:.72rem;color:#697582}
+.color-choice{width:26px;height:26px;min-width:26px;padding:0;border:2px solid #fff;outline:1px solid #cbd2da;border-radius:5px;background:var(--swatch)}
+.color-choice.selected{outline:2px solid #263f55}
 .game-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}
 .score-summary{font-weight:650;color:#263542}
 .answer-panel{margin-top:18px;padding:16px;border:1px solid #dfe3e8;border-radius:9px;background:#f8f9fa}
@@ -45,5 +55,7 @@
   .format-form button{grid-column:1/-1}
   .format-custom-ratio{grid-column:1/-1}
   .line-entry{grid-template-columns:minmax(0,1fr) auto}
+  .color-range{gap:4px}
+  .color-choice{width:23px;height:23px;min-width:23px}
   .game-actions{align-items:flex-start;flex-direction:column}
 }

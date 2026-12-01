@@ -10,6 +10,8 @@ let state = {
   day: null,
   vocabulary: BUILT_IN_VOCABULARY,
   ratios: [],
+  colorPalette: [],
+  activeColor: null,
   format: {
     locked: false,
     shapeText: "standard rectangular",
@@ -39,6 +41,105 @@ function validRatio(value) {
   const match = String(value || "").match(/^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/);
   if (!match) return false;
   return Number(match[1]) > 0 && Number(match[2]) > 0;
+}
+
+function colorInfo(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
+  const [r, g, b] = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  let hue = 0;
+  if (delta) {
+    if (max === r) hue = ((g - b) / delta + (g < b ? 6 : 0)) * 60;
+    else if (max === g) hue = ((b - r) / delta + 2) * 60;
+    else hue = ((r - g) / delta + 4) * 60;
+  }
+  const saturation = delta ? delta / (1 - Math.abs(2 * lightness - 1)) : 0;
+  let family = "neutral";
+  if (saturation > 0.12) {
+    if (hue < 15 || hue >= 345) family = "red";
+    else if (hue < 45) family = "orange";
+    else if (hue < 70) family = "yellow";
+    else if (hue < 170) family = "green";
+    else if (hue < 200) family = "cyan";
+    else if (hue < 255) family = "blue";
+    else if (hue < 290) family = "purple";
+    else family = "pink";
+  }
+  return { hex: hex.toUpperCase(), hue, lightness, family };
+}
+
+function gameVocabulary(flags) {
+  const colors = new Map();
+  const addColor = value => {
+    const hex = FlagParser.colourHex(value);
+    const info = colorInfo(hex);
+    if (info) colors.set(info.hex, info);
+  };
+  for (const flag of flags) {
+    for (const leaf of FlagParser.leaves(flag.field)) addColor(leaf.colour);
+    for (const overlay of flag.overlays || []) {
+      addColor(overlay.hex || overlay.colour);
+      if (overlay.fimbriation) addColor(overlay.fimbriation.hex || overlay.fimbriation.colour);
+    }
+  }
+  state.colorPalette = [...colors.values()].sort((a, b) =>
+    a.family.localeCompare(b.family) || b.lightness - a.lightness || a.hex.localeCompare(b.hex));
+
+  const vocabulary = [...BUILT_IN_VOCABULARY];
+  for (const name of Object.keys(FlagParser.NAMED_HEX)) {
+    const baseHex = FlagParser.NAMED_HEX[name];
+    const family = colorInfo(baseHex).family;
+    if (family === "neutral") continue;
+    for (const shade of ["light", "dark"]) {
+      const shadeColor = paletteColor(name, shade);
+      if (!shadeColor) continue;
+      const term = `${shade} ${name}`;
+      vocabulary.push({
+        id: `game-${shade}-${name}`,
+        category: "colour",
+        name: term,
+        terms: [term],
+        attributes: { value: shadeColor.hex }
+      });
+    }
+  }
+  return vocabulary;
+}
+
+function paletteColor(name, shade) {
+  const baseHex = FlagParser.NAMED_HEX[name];
+  const family = baseHex ? colorInfo(baseHex).family : "neutral";
+  const familyColors = state.colorPalette.filter(color => color.family === family);
+  let options = familyColors;
+  if (shade === "light") options = familyColors.filter(color => color.lightness >= 0.55);
+  if (shade === "dark") options = familyColors.filter(color => color.lightness <= 0.45);
+  if (!options.length) options = familyColors;
+  if (!options.length) return null;
+  const targetLightness = shade === "light" ? 0.75
+    : shade === "dark" ? 0.25
+    : colorInfo(baseHex).lightness;
+  return options.slice().sort((a, b) =>
+    Math.abs(a.lightness - targetLightness) - Math.abs(b.lightness - targetLightness) ||
+    a.hex.localeCompare(b.hex))[0];
+}
+
+function colorTokens(text) {
+  const names = Object.keys(FlagParser.NAMED_HEX).sort((a, b) => b.length - a.length);
+  const escapedNames = names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`#(?:[0-9a-f]{6})\\b|\\b(?:(light|dark)\\s+)?(${escapedNames.join("|")})\\b`, "gi");
+  const tokens = [];
+  let match;
+  while ((match = pattern.exec(text))) {
+    const source = match[0];
+    const shade = match[1] ? match[1].toLowerCase() : "";
+    const name = match[2] ? match[2].toLowerCase() : "";
+    const hex = name ? (shade ? paletteColor(name, shade)?.hex : FlagParser.colourHex(name)) : source;
+    const info = colorInfo(hex);
+    if (info) tokens.push({ start: match.index, end: match.index + source.length, source, shade, name, ...info });
+  }
+  return tokens;
 }
 
 function selectedRatio() {
@@ -83,12 +184,75 @@ function lineDescription(line) {
   return unknown.length ? `<small>Not recognized: ${esc(unknown.join(", "))}</small>` : "";
 }
 
+function colorOptions(token) {
+  let colors = state.colorPalette.filter(color => color.family === token.family);
+  if (token.shade === "light") colors = colors.filter(color => color.lightness >= 0.55);
+  if (token.shade === "dark") colors = colors.filter(color => color.lightness <= 0.45);
+  if (!colors.length) colors = state.colorPalette.filter(color => color.family === token.family);
+  return colors.slice().sort((a, b) => b.lightness - a.lightness || a.hex.localeCompare(b.hex));
+}
+
+function renderColorControls(input, container, targetKey, onChange) {
+  const tokens = colorTokens(input.value);
+  if (!tokens.length) {
+    container.innerHTML = "";
+    if (state.activeColor && state.activeColor.target === targetKey) state.activeColor = null;
+    return;
+  }
+  let active = state.activeColor && state.activeColor.target === targetKey
+    ? tokens.find(token => token.start === state.activeColor.start)
+    : null;
+  if (!active) {
+    active = tokens[0];
+  }
+  const previous = state.activeColor;
+  const shade = active.source.startsWith("#") && previous && previous.target === targetKey &&
+    previous.start === active.start && previous.family === active.family
+    ? previous.shade
+    : active.shade;
+  active = { ...active, shade };
+  state.activeColor = { target: targetKey, start: active.start, shade: active.shade, family: active.family };
+  const choices = colorOptions(active);
+  container.innerHTML = `
+    <div class="color-tokens">
+      ${tokens.map(token => `<button type="button" class="color-token${token.start === active.start ? " active" : ""}"
+        data-color-start="${token.start}" aria-label="Edit ${esc(token.source)} colour">
+        <span class="color-dot" style="--swatch:${esc(token.hex)}"><span class="color-pencil">✎</span></span>
+        <span>${esc(token.source)}</span>
+      </button>`).join("")}
+    </div>
+    <div class="color-range" aria-label="Choose a ${esc(active.shade ? active.shade + " " : "")}${esc(active.family)} shade">
+      <span class="color-range-label">Light</span>
+      ${choices.map(color => `<button type="button" class="color-choice${color.hex === active.hex ? " selected" : ""}"
+        data-color-hex="${esc(color.hex)}" style="--swatch:${esc(color.hex)}" title="${esc(color.hex)}"
+        aria-label="Use ${esc(color.hex)}"></button>`).join("")}
+      <span class="color-range-label">Dark</span>
+    </div>`;
+  container.querySelectorAll("[data-color-start]").forEach(button => {
+    button.onclick = () => {
+      state.activeColor = { target: targetKey, start: Number(button.dataset.colorStart) };
+      renderColorControls(input, container, targetKey, onChange);
+    };
+  });
+  container.querySelectorAll("[data-color-hex]").forEach(button => {
+    button.onclick = () => {
+      const current = colorTokens(input.value).find(token => token.start === state.activeColor.start);
+      if (!current) return;
+      const hex = button.dataset.colorHex;
+      input.value = input.value.slice(0, current.start) + hex + input.value.slice(current.end);
+      input.setSelectionRange(current.start + hex.length, current.start + hex.length);
+      onChange(input.value);
+    };
+  });
+}
+
 function lineMarkup(line, displayIndex, count) {
   if (state.editingId === line.id) {
     return `<div class="game-line">
       <div class="wrap line-edit">
         <textarea class="edit-line-input" data-line-id="${esc(line.id)}" aria-label="Edit description">${esc(state.editText)}</textarea>
         <div class="suggest hidden"></div>
+        <div class="game-color-controls" data-color-editor="${esc(line.id)}"></div>
       </div>
       <div class="line-tools">
         <button data-save-line="${esc(line.id)}" aria-label="Lock edited description">✓</button>
@@ -115,17 +279,18 @@ function renderLines() {
         <div class="line-tools"><button class="secondary" id="editFormat" aria-label="Edit flag shape and ratio">✎</button></div>
       </div>`
     : "";
-  $("lockedLines").innerHTML = lines.map((line, index) =>
-    lineMarkup(line, index, lines.length)).join("") + formatLine;
   $("lineEntry").innerHTML = state.format.locked
     ? `<div class="line-entry">
         <div class="wrap">
           <textarea id="newLine" placeholder="Describe one part of the flag, e.g. three horizontal stripes, red, white, blue" aria-label="Describe the next part">${esc(state.newText)}</textarea>
           <div id="newSuggest" class="suggest hidden"></div>
+          <div id="newColorControls" class="game-color-controls"></div>
         </div>
         <button id="lockLine" aria-label="Lock in description">✓</button>
       </div>`
     : '<p class="muted">Lock in the shape and ratio to start describing the flag.</p>';
+  $("lockedLines").innerHTML = lines.map((line, index) =>
+    lineMarkup(line, index, lines.length)).join("") + formatLine;
 }
 
 function fieldMarkup(field) {
@@ -169,9 +334,9 @@ function renderFlagSVG(options) {
 function renderPreview() {
   const shape = state.format.locked ? state.format.shape : parsedShape(state.format.shapeText || "rectangle");
   const ratio = previewRatio();
-  const layers = state.lines.map(line => ({
-    field: line.result.record.field,
-    overlays: line.result.record.overlays || []
+  const layers = currentResults().map(result => ({
+    field: result.record.field,
+    overlays: result.record.overlays || []
   }));
   $("flagStage").innerHTML = renderFlagSVG({
     id: "player-preview",
@@ -182,13 +347,25 @@ function renderPreview() {
   });
 }
 
+function currentResults() {
+  const results = state.lines.map(line => {
+    if (line.id !== state.editingId) return line.result;
+    return state.editText.trim()
+      ? FlagParser.parse(state.editText, state.vocabulary)
+      : { record: { field: null, overlays: [] } };
+  });
+  if (state.newText.trim()) results.push(FlagParser.parse(state.newText, state.vocabulary));
+  return results;
+}
+
 function scoreSummary() {
   if (!state.target) return;
   const shape = state.format.locked ? state.format.shape : parsedShape(state.format.shapeText);
+  const results = currentResults();
   const score = FlagParser.scoreGame(state.target, {
     format: { shape, ratio: scoringRatio(shape) },
-    fieldLayers: state.lines.map(line => line.result.record.field),
-    overlays: state.lines.flatMap(line => line.result.record.overlays || [])
+    fieldLayers: results.map(result => result.record.field),
+    overlays: results.flatMap(result => result.record.overlays || [])
   });
   $("scoreSummary").textContent = `Current match: ${score.pct}%`;
 }
@@ -303,7 +480,7 @@ function suggestionsFor(text, caret) {
   return items.slice(0, 8);
 }
 
-function attachAutocomplete(input, box, onChange) {
+function attachAutocomplete(input, box, onChange, onEnter) {
   let items = [];
   let index = 0;
   const hide = () => {
@@ -349,8 +526,13 @@ function attachAutocomplete(input, box, onChange) {
     if (!["ArrowDown", "ArrowUp", "Tab", "Enter", "Escape"].includes(event.key)) refresh();
   });
   input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      onEnter();
+      return;
+    }
     if (!items.length || box.classList.contains("hidden")) return;
-    if (event.key === "Tab" || event.key === "Enter") {
+    if (event.key === "Tab") {
       event.preventDefault();
       accept(index);
     } else if (event.key === "ArrowDown") {
@@ -367,6 +549,48 @@ function attachAutocomplete(input, box, onChange) {
     }
   });
   input.addEventListener("blur", () => setTimeout(hide, 150));
+}
+
+function updateDescriptionInput(input, colorContainer, targetKey, value) {
+  if (targetKey === "new") state.newText = value;
+  else state.editText = value;
+  renderPreview();
+  scoreSummary();
+  const onChange = next => updateDescriptionInput(input, colorContainer, targetKey, next);
+  renderColorControls(input, colorContainer, targetKey, onChange);
+}
+
+function lockNewLine() {
+  const input = $("newLine");
+  if (!input || !input.value.trim()) {
+    setStatus("Describe one part of the flag before locking the line.", true);
+    return;
+  }
+  const text = input.value.trim();
+  state.lines.push({
+    id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    text,
+    result: FlagParser.parse(text, state.vocabulary)
+  });
+  state.newText = "";
+  state.activeColor = null;
+  setStatus("Line added to the flag.");
+  render();
+  $("newLine").focus();
+}
+
+function saveEditedLine(id, value) {
+  const line = state.lines.find(item => item.id === id);
+  if (!line || !value.trim()) {
+    setStatus("A locked description cannot be empty.", true);
+    return;
+  }
+  line.text = value.trim();
+  line.result = FlagParser.parse(line.text, state.vocabulary);
+  state.editingId = null;
+  state.editText = "";
+  state.activeColor = null;
+  render();
 }
 
 function bindLineControls() {
@@ -394,43 +618,34 @@ function bindLineControls() {
     };
   });
   document.querySelectorAll("[data-cancel-line]").forEach(button => {
-    button.onclick = () => { state.editingId = null; state.editText = ""; render(); };
+    button.onclick = () => {
+      state.editingId = null;
+      state.editText = "";
+      state.activeColor = null;
+      render();
+    };
   });
   document.querySelectorAll("[data-save-line]").forEach(button => {
     button.onclick = () => {
-      const line = state.lines.find(item => item.id === button.dataset.saveLine);
-      const input = document.querySelector(`.edit-line-input[data-line-id="${CSS.escape(button.dataset.saveLine)}"]`);
-      if (!line || !input || !input.value.trim()) return;
-      line.text = input.value.trim();
-      line.result = FlagParser.parse(line.text, state.vocabulary);
-      state.editingId = null;
-      state.editText = "";
-      render();
+      const input = [...document.querySelectorAll(".edit-line-input")]
+        .find(item => item.dataset.lineId === button.dataset.saveLine);
+      if (input) saveEditedLine(button.dataset.saveLine, input.value);
     };
   });
   document.querySelectorAll(".edit-line-input").forEach(input => {
     const box = input.parentElement.querySelector(".suggest");
-    attachAutocomplete(input, box, value => { state.editText = value; });
+    const colorContainer = input.parentElement.querySelector(".game-color-controls");
+    const targetKey = `edit-${input.dataset.lineId}`;
+    const onChange = value => updateDescriptionInput(input, colorContainer, targetKey, value);
+    renderColorControls(input, colorContainer, targetKey, onChange);
+    attachAutocomplete(input, box, onChange, () => saveEditedLine(input.dataset.lineId, input.value));
   });
   const newLine = $("newLine");
   if (newLine) {
-    attachAutocomplete(newLine, $("newSuggest"), value => { state.newText = value; });
-    $("lockLine").onclick = () => {
-      const text = newLine.value.trim();
-      if (!text) {
-        setStatus("Describe one part of the flag before locking the line.", true);
-        return;
-      }
-      state.lines.push({
-        id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        text,
-        result: FlagParser.parse(text, state.vocabulary)
-      });
-      state.newText = "";
-      setStatus("Line added to the flag.");
-      render();
-      $("newLine").focus();
-    };
+    const onChange = value => updateDescriptionInput(newLine, $("newColorControls"), "new", value);
+    renderColorControls(newLine, $("newColorControls"), "new", onChange);
+    attachAutocomplete(newLine, $("newSuggest"), onChange, lockNewLine);
+    $("lockLine").onclick = lockNewLine;
   }
 }
 
@@ -449,9 +664,10 @@ async function init() {
     if (!data || !Array.isArray(data.flags)) throw new Error("flags.json does not contain a flags array.");
     state.flags = data.flags.filter(flag => flag && flag.id && flag.country && flag.format);
     if (!state.flags.length) throw new Error("flags.json contains no usable flag records.");
+    state.vocabulary = gameVocabulary(state.flags);
     state.day = utcDate();
     state.target = selectDailyFlag(state.flags, state.day);
-    state.ratios = [...new Set(["1:1", ...state.flags.map(flag => flag.format.ratio).filter(Boolean)])]
+    state.ratios = [...new Set(["1:1", ...state.flags.map(flag => flag.format.ratio).filter(validRatio)])]
       .sort((a, b) => {
         const [aw, ah] = a.split(":").map(Number);
         const [bw, bh] = b.split(":").map(Number);
