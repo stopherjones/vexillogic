@@ -13,6 +13,20 @@
   const NAMED_HEX = { red:'#CE1126', green:'#009246', white:'#FFFFFF', black:'#000000', blue:'#003893',
                       yellow:'#FCD116', gold:'#FFD700', orange:'#FF7F1A' };
   const colourHex = v => !v ? null : (/^#/.test(v) ? v : (NAMED_HEX[v] || null));
+  function colourSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (String(a).toLowerCase() === String(b).toLowerCase()) return 1;
+    const toRgb = value => {
+      const hex = colourHex(String(value).toLowerCase());
+      if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+      return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+    };
+    const first = toRgb(a), second = toRgb(b);
+    if (!first || !second) return 0;
+    const distance = Math.sqrt(first.reduce((sum, channel, index) =>
+      sum + Math.pow(channel - second[index], 2), 0));
+    return Math.max(0, 1 - Math.max(0, distance - 18) / 180);
+  }
 
   // [category, name, terms, attributes]
   const SEED = [
@@ -461,6 +475,31 @@
   function leaves(node, x = 0, y = 0, w = 1, h = 1, out = []) {
     if (!node) return out;
     if (node.type === 'fill') { out.push({ x, y, w, h, colour: node.colour || null }); return out; }
+    if (node.type === 'divided') {
+      const division = Array.isArray(node.divisions) ? node.divisions[0] : null;
+      if (!division) { out.push({ x, y, w, h, colour: null }); return out; }
+      const colours = Array.isArray(division.colours) ? division.colours : [];
+      const count = Number(division.count) || colours.length || 1;
+      const rawWeights = Array.isArray(division.weights) && division.weights.length === count
+        ? division.weights.map(Number)
+        : [];
+      const weights = rawWeights.length === count && rawWeights.every(value => Number.isFinite(value) && value > 0)
+        ? rawWeights
+        : Array.from({ length: count }, () => 1);
+      const total = weights.reduce((sum, value) => sum + value, 0);
+      const children = Array.from({ length: count }, (_, index) => {
+        const colour = colours.find(item => item && item.index === index) || colours[index];
+        return {
+          size: weights[index] / total,
+          node: { type: 'fill', colour: colour && (colour.colour || colour.hex) }
+        };
+      });
+      return leaves({
+        type: 'split',
+        orientation: division.orientation === 'vertical' ? 'vertical' : 'horizontal',
+        children
+      }, x, y, w, h, out);
+    }
     let off = 0;
     for (const ch of node.children) {
       const s = ch.size;
@@ -486,7 +525,7 @@
       total += area;
       if (!t.colour) continue;
       let same = 0;
-      for (const g of G) if (g.colour && g.colour === t.colour) same += overlap(t, g);
+      for (const g of G) if (g.colour) same += overlap(t, g) * colourSimilarity(g.colour, t.colour);
       got += Math.min(same, area);
     }
     return total ? got / total : 0;
@@ -508,9 +547,13 @@
       const g = gOvs[gi];
       let pts = 0.4;
       const parts = [];
-      if (g.colour && g.colour === t.colour) pts += 0.3; else parts.push('colour');
+      const colourMatch = colourSimilarity(g.colour, t.colour);
+      pts += 0.3 * colourMatch;
+      if (colourMatch < 1) parts.push('colour');
       if (t.fimbriation) {
-        if (g.fimbriation && g.fimbriation.colour === t.fimbriation.colour) pts += 0.15; else parts.push('fimbriation');
+        const fimMatch = colourSimilarity(g.fimbriation && g.fimbriation.colour, t.fimbriation.colour);
+        pts += 0.15 * fimMatch;
+        if (fimMatch < 1) parts.push('fimbriation');
       } else pts += 0.15;
       if (!t.anchor || g.anchor === t.anchor) pts += 0.15; else parts.push('anchor');
       got += pts;
@@ -530,6 +573,66 @@
              overlays: o.score == null ? null : Math.round(o.score * 100), details: o.details };
   }
 
+  function layeredBaseScore(targetField, fieldLayers) {
+    const target = leaves(targetField);
+    const layers = (fieldLayers || []).map(field => leaves(field));
+    const samples = 120;
+    let matched = 0, total = 0;
+    for (let yi = 0; yi < samples; yi++) {
+      const y = (yi + 0.5) / samples;
+      for (let xi = 0; xi < samples; xi++) {
+        const x = (xi + 0.5) / samples;
+        const targetLeaf = target.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+        if (!targetLeaf || !targetLeaf.colour) continue;
+        let guessColour = null;
+        for (const layer of layers) {
+          const leaf = layer.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+          if (leaf && leaf.colour) guessColour = leaf.colour;
+        }
+        total++;
+        matched += colourSimilarity(guessColour, targetLeaf.colour);
+      }
+    }
+    return total ? matched / total : 0;
+  }
+
+  function ratioValue(ratio) {
+    if (typeof ratio !== 'string') return null;
+    const match = ratio.match(/^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/);
+    if (!match) return null;
+    const width = Number(match[1]), height = Number(match[2]);
+    return width > 0 && height > 0 ? width / height : null;
+  }
+
+  function scoreGame(target, guess) {
+    const targetOverlays = target.overlays || [];
+    const guessOverlays = guess.overlays || [];
+    const b = layeredBaseScore(target.field, guess.fieldLayers || []);
+    const o = overlayScore(targetOverlays, guessOverlays);
+    const targetFormat = target.format || {};
+    const guessFormat = guess.format || {};
+    const formatParts = [];
+    if (targetFormat.shape) formatParts.push(targetFormat.shape === guessFormat.shape ? 1 : 0);
+    const targetRatio = ratioValue(targetFormat.ratio);
+    if (targetRatio !== null) {
+      const guessRatio = ratioValue(guessFormat.ratio);
+      formatParts.push(guessRatio !== null && Math.abs(targetRatio - guessRatio) < 0.0001 ? 1 : 0);
+    }
+    const format = formatParts.length
+      ? formatParts.reduce((sum, value) => sum + value, 0) / formatParts.length
+      : 1;
+    const visual = targetOverlays.length
+      ? 0.6 * b + 0.4 * (o.score || 0)
+      : b;
+    return {
+      pct: Math.round((0.9 * visual + 0.1 * format) * 100),
+      base: Math.round(b * 100),
+      overlays: o.score == null ? null : Math.round(o.score * 100),
+      format: Math.round(format * 100),
+      details: o.details
+    };
+  }
+
   // Ready-made phrases offered as whole-line suggestions
   const SNIPPETS = [
     'standard rectangular flag', 'standard square flag',
@@ -543,7 +646,7 @@
   ];
   const VERSION = 3;
   const api = { VERSION, SNIPPETS, CATEGORIES, NAMED_HEX, colourHex, seedVocabulary, tokenise, parse, learn,
-                leaves, score };
+                leaves, score, scoreGame };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FlagParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);

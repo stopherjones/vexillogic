@@ -3,35 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flag Database v2</title>
+<title>Flag of the Day</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="game.css">
 </head>
 <body>
-<header><h1>Flag Database</h1><p>Describe the flag in your own words. The parser shows what it recognised, inferred and didn't understand.</p></header>
-<main>
-<aside class="panel">
-  <h2>Flags</h2>
-  <div class="actions"><button id="newFlag">+ New flag</button><button class="secondary" id="flagsBtn" aria-controls="flagList" aria-expanded="true">Flags</button><button class="secondary" id="vocabBtn">Vocabulary</button></div>
-  <div id="flagList" class="list"></div>
-  <hr>
-  <h2>Data</h2>
-  <div class="actions">
-    <button class="secondary small" id="exportBtn">Export</button>
-    <button class="secondary small" id="importBtn">Import</button>
-    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<header class="game-header">
+  <div>
+    <h1>Flag of the Day</h1>
+    <p>Rebuild today's flag one description at a time.</p>
   </div>
-  <p class="muted">Saved in this browser. Export regularly to back up.</p>
-  <p class="muted" id="parserVersion"></p>
-  <p class="muted" id="vocabCount"></p>
-</aside>
-
-<section class="panel">
-  <div id="editorView"></div>
-  <div id="vocabView" class="hidden"></div>
-</section>
+  <a href="editor.html">Flag editor</a>
+</header>
+<main class="game-main">
+  <section class="game-panel">
+    <div class="game-title">
+      <div>
+        <p class="eyebrow" id="challengeDate">Loading today's challenge…</p>
+        <h2 id="challengeName">Flag of the day</h2>
+      </div>
+    </div>
+    <p id="gameStatus" class="game-status" aria-live="polite">Loading flags…</p>
+    <div id="flagStage" class="flag-stage" aria-label="Flag preview"></div>
+    <section class="format-section">
+      <h3>Flag shape and ratio</h3>
+      <div id="formatRow"></div>
+    </section>
+    <section class="description-section">
+      <div class="description-heading">
+        <h3>Describe the flag</h3>
+        <p class="muted">Top line is foreground; bottom line is the field or background.</p>
+      </div>
+      <div id="lockedLines" class="locked-lines"></div>
+      <div id="lineEntry"></div>
+    </section>
+    <div class="game-actions">
+      <div id="scoreSummary" class="score-summary" aria-live="polite"></div>
+      <button id="revealButton" class="secondary" disabled>Reveal answer</button>
+    </div>
+    <section id="answerPanel" class="answer-panel hidden" aria-live="polite"></section>
+  </section>
 </main>
-
 <script src="parser.js?v=3"></script>
-<script src="app.js"></script>
+<script src="flag-renderer.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

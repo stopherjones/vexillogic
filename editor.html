@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flag Editor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div><h1>Flag Database</h1><p>Describe the flag in your own words. The parser shows what it recognised, inferred and didn't understand.</p></div>
+  <a class="header-link" href="index.html">Play Flag of the Day</a>
+</header>
+<main>
+<aside class="panel">
+  <h2>Flags</h2>
+  <div class="actions"><button id="newFlag">+ New flag</button><button class="secondary" id="flagsBtn" aria-controls="flagList" aria-expanded="true">Flags</button><button class="secondary" id="vocabBtn">Vocabulary</button></div>
+  <div id="flagList" class="list"></div>
+  <hr>
+  <h2>Data</h2>
+  <div class="actions">
+    <button class="secondary small" id="exportBtn">Export</button>
+    <button class="secondary small" id="importBtn">Import</button>
+    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+  </div>
+  <p class="muted">Saved in this browser. Export regularly to back up.</p>
+  <p class="muted" id="parserVersion"></p>
+  <p class="muted" id="vocabCount"></p>
+</aside>
+
+<section class="panel">
+  <div id="editorView"></div>
+  <div id="vocabView" class="hidden"></div>
+</section>
+</main>
+
+<script src="parser.js?v=3"></script>
+<script src="flag-renderer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,10 +1,14 @@
 # Flag Database — first prototype
 
 ## Run it
-Open `index.html` in a modern browser. No server, build step, framework or account is required.
+- `index.html` is the Flag of the Day game. It loads the target list from `flags.json`; run it from GitHub Pages or a local static web server.
+- `editor.html` is the flag database editor. It can be opened directly in a modern browser.
+- No build step, framework or account is required.
+
+For local game development, run a static server from the project directory (for example, `python -m http.server`) and open its local URL. Browsers restrict loading `flags.json` from a `file://` page.
 
 ## What it does
-- Starts with an empty flag collection and empty vocabulary.
+- The editor starts with an empty browser-local collection and built-in vocabulary.
 - Add flags with format, field divisions, charges, cantons and notes.
 - Saves changes in the browser's local storage.
 - Creates vocabulary concepts from division, charge and canton names when you open Vocabulary or export.
@@ -12,6 +16,8 @@ Open `index.html` in a modern browser. No server, build step, framework or accou
 - Calculates numeric fractions such as `1/5` and `2/3`, and decimals such as `0.2`, without vocabulary entries. Overlay widths can be written as `circle width 1/5`; rotations such as `star rotated 35deg` are clockwise.
 - Edit object positions, circle diameters, and polygon points in the flag's ratio units (for example, x=1.5 and y=2 on a 3:2 flag); coordinates are saved proportionally.
 - Exports/imports the whole database as one JSON file.
+- Presents the same daily flag to all players using the UTC date and a stable ordering of flag IDs in `flags.json`. Changing the published flag list can change future selections.
+- Lets players lock and reorder description lines; the preview layers them from the oldest background line to the newest foreground line, with a live match score.
 
 ## Important prototype notes
 - Browser storage is local to this browser profile and device. Export backups regularly.
@@ -20,7 +26,10 @@ Open `index.html` in a modern browser. No server, build step, framework or accou
 - The JSON export is the authoritative portable copy of your data.
 
 ## Files
-- `index.html` — application
-- `flags.json` — empty starter collection
+- `index.html` — Flag of the Day game
+- `editor.html` — flag database editor
+- `game.js` — daily selection, line editing, preview composition and game interaction
+- `flag-renderer.js` — shared SVG overlay renderer
+- `flags.json` — published daily challenge flags
 - `vocabulary.json` — empty starter vocabulary
 - `settings.json` — basic app settings
