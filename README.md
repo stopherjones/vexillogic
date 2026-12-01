@@ -9,6 +9,7 @@ Open `index.html` in a modern browser. No server, build step, framework or accou
 - Saves changes in the browser's local storage.
 - Creates vocabulary concepts from division, charge and canton names when you open Vocabulary or export.
 - Lets you add alternative terms to each vocabulary concept.
+- Calculates numeric fractions such as `1/5` and `2/3`, and decimals such as `0.2`, without vocabulary entries. Overlay widths can be written as `circle width 1/5`; rotations such as `star rotated 35deg` are clockwise.
 - Exports/imports the whole database as one JSON file.
 
 ## Important prototype notes

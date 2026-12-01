@@ -284,22 +284,37 @@ function overlaySVG(o, W, H) {
   const [ax, ay] = OVERLAY_ANCHOR[o.anchor] || OVERLAY_ANCHOR.centre;
   const cx = ax * W, cy = ay * H, t = 0.2 * H, c = o.hex;
   const fim = o.fimbriation ? ` stroke="${esc(o.fimbriation.hex || GREY)}" stroke-width="${0.05 * H}"` : "";
+  let svg;
   switch (o.geometry) {
     case "cross":
-      return `<rect x="${cx - t / 2}" y="0" width="${t}" height="${H}" fill="${c}"${fim}/>` +
-             `<rect x="0" y="${cy - t / 2}" width="${W}" height="${t}" fill="${c}"${fim}/>`;
+      svg = `<rect x="${cx - t / 2}" y="0" width="${t}" height="${H}" fill="${c}"${fim}/>` +
+            `<rect x="0" y="${cy - t / 2}" width="${W}" height="${t}" fill="${c}"${fim}/>`;
+      break;
     case "saltire":
-      return `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c}" stroke-width="${t}"/>` +
-             `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c}" stroke-width="${t}"/>`;
+      svg = `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c}" stroke-width="${t}"/>` +
+            `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c}" stroke-width="${t}"/>`;
+      break;
     case "triangle":
-      return `<polygon points="0,0 0,${H} ${W * 0.5},${H / 2}" fill="${c}"${fim}/>`;
+      svg = `<polygon points="0,0 0,${H} ${W * 0.5},${H / 2}" fill="${c}"${fim}/>`;
+      break;
     case "pall":
-      return `<path d="M0 0 L${W / 2} ${H / 2} L${W} 0 M${W / 2} ${H / 2} L${W / 2} ${H}" stroke="${c}" stroke-width="${t}" fill="none"/>`;
+      svg = `<path d="M0 0 L${W / 2} ${H / 2} L${W} 0 M${W / 2} ${H / 2} L${W / 2} ${H}" stroke="${c}" stroke-width="${t}" fill="none"/>`;
+      break;
     case "chevron":
-      return `<path d="M0 0 L${W / 2} ${H / 2} L0 ${H}" stroke="${c}" stroke-width="${t}" fill="none"/>`;
+      svg = `<path d="M0 0 L${W / 2} ${H / 2} L0 ${H}" stroke="${c}" stroke-width="${t}" fill="none"/>`;
+      break;
     default:
-      return `<circle cx="${cx}" cy="${cy}" r="${0.2 * H}" fill="${c}"${fim}/>`;
+      svg = `<circle cx="${cx}" cy="${cy}" r="${0.2 * H}" fill="${c}"${fim}/>`;
   }
+  const baseWidth = ["cross", "saltire", "pall"].includes(o.geometry) ? W
+    : ["triangle", "chevron"].includes(o.geometry) ? W / 2
+    : 0.4 * H;
+  const scale = Number.isFinite(o.size) ? o.size * W / baseWidth : 1;
+  const sizedSvg = scale === 1 ? svg
+    : `<g transform="translate(${cx} ${cy}) scale(${scale}) translate(${-cx} ${-cy})">${svg}</g>`;
+  return Number.isFinite(o.rotation)
+    ? `<g transform="rotate(${o.rotation} ${cx} ${cy})">${sizedSvg}</g>`
+    : sizedSvg;
 }
 
 function renderLive() {

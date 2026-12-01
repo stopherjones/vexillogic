@@ -6,7 +6,7 @@
                   eleven:11, twelve:12, thirteen:13 };
   const STOP = new Set(['a','an','the','of','in','on','at','to','is','are','it','its','has','have',
                         'appear','appears','should','be','there','this','that','from','by','for','or',
-                        'also','where','which','standard','plain','flag','s','side','width']);
+                        'also','where','which','standard','plain','flag','s','side','width','clockwise']);
   const DEG = new Set(['deg','degree','degrees']);
   const CATEGORIES = ['colour','field','shape','orientation','division','position','size','charge','modifier','quantity'];
   const GREY = '#d9d9d9';
@@ -104,7 +104,10 @@
       }
       if (/^\d+\/\d+$/.test(t.text)) {
         const [a, b] = t.text.split('/').map(Number);
-        ents.push({ kind: 'size', text: t.text, value: a / b, attrs: {} }); i++; continue;
+        if (b > 0) { ents.push({ kind: 'size', text: t.text, value: a / b, attrs: {} }); i++; continue; }
+      }
+      if (/^\d+\.\d+$/.test(t.text)) {
+        ents.push({ kind: 'size', text: t.text, value: Number(t.text), attrs: {} }); i++; continue;
       }
       if (/^\d+(?:\.\d+)?:\d+(?:\.\d+)?$/.test(t.text)) {
         ents.push({ kind: 'ratio', text: t.text, value: t.text, attrs: {} }); i++; continue;
@@ -267,7 +270,8 @@
     function overlayClause(c) {
       const made = [];
       let pendingColour = null, pendingPoints = null, pendingFim = null;
-      let fimMode = false, listOpen = false, lastOv = null, anchor = null, span = null, rotation = null;
+      let fimMode = false, listOpen = false, lastOv = null, anchor = null, span = null, size = null, sizeText = null, rotation = null;
+      const rotationRequested = c.some(e => e.kind === 'modifier' && e.attrs.rotated);
       for (let j = 0; j < c.length; j++) {
         const e = c[j];
         if (e.kind === 'modifier' && e.attrs.fimbriated) { fimMode = true; continue; }
@@ -290,7 +294,7 @@
           let colour = pendingColour, inferred = false;
           if (!colour && listOpen && lastOv && lastOv.colour) { colour = lastOv.colour; inferred = true; }
           const ov = { geometry: e.value, name: e.value, colour, hex: colourHex(colour), inferred,
-                       anchor: null, span: null, rotation: null, points: pendingPoints, fimbriation: pendingFim };
+                       anchor: null, span: null, size: null, rotation: null, points: pendingPoints, fimbriation: pendingFim };
           made.push(ov); lastOv = ov;
           pendingColour = null; pendingPoints = null; pendingFim = null; listOpen = false;
           continue;
@@ -298,7 +302,7 @@
         if (e.kind === 'unknown') {
           if (listOpen && lastOv) {
             const cand = { geometry: null, name: e.text, colour: lastOv.colour, hex: lastOv.hex,
-                           inferred: !!lastOv.colour, anchor: null, span: null, rotation: null,
+                           inferred: !!lastOv.colour, anchor: null, span: null, size: null, rotation: null,
                            points: null, fimbriation: null };
             made.push(cand); lastOv = cand; listOpen = false;
           } else {
@@ -309,11 +313,18 @@
         }
         if (e.kind === 'position' && (e.attrs.side || e.attrs.slot || e.attrs.anchor)) { anchor = e.value; continue; }
         if (e.kind === 'size' && e.attrs.full) { span = 'full'; continue; }
+        if (e.kind === 'size') { size = e.value; sizeText = e.text; continue; }
         if (e.kind === 'quantity' && c[j + 1] && c[j + 1].kind === 'deg') { rotation = e.value; continue; }
+      }
+      if (size !== null) item('Overlay', `width ${sizeText}`, 'recognised', 'overlay width as a fraction of the flag width');
+      if (rotationRequested && rotation === null) {
+        item('Rotation', made.map(ov => ov.name).join(' and '), 'unknown',
+             'Specify a clockwise angle, e.g. 35deg.');
       }
       for (const ov of made) {
         ov.anchor = anchor || ov.anchor || (ov.geometry ? 'centre' : null);
         if (span) ov.span = span;
+        if (size !== null) ov.size = size;
         if (rotation !== null) ov.rotation = rotation;
         overlays.push(ov);
       }
@@ -322,6 +333,18 @@
 
     for (const c of clauses) {
       const divIdx = c.findIndex(e => e.kind === 'division');
+      const hasRotation = c.some((e, i) =>
+        (e.kind === 'modifier' && e.attrs.rotated) ||
+        (e.kind === 'quantity' && c[i + 1] && c[i + 1].kind === 'deg'));
+      const hasCharge = c.some(e => e.kind === 'charge');
+      if (hasRotation && !hasCharge) {
+        const hasAngle = c.some((e, i) => e.kind === 'quantity' && c[i + 1] && c[i + 1].kind === 'deg');
+        item('Rotation', 'rotation target', 'unknown',
+             hasAngle
+               ? 'Name the overlay to rotate; rotations are clockwise.'
+               : 'Name the overlay and specify a clockwise angle, e.g. a star rotated 35deg.');
+        continue;
+      }
       const weighted = c.some(e => e.kind === 'modifier' && e.attrs.weight);
       if (weighted && last && last.type === 'region') { applyWeight(last.obj, c); continue; }
       if (divIdx >= 0) { last = regionClause(c, divIdx); continue; }
@@ -386,17 +409,21 @@
     for (const ov of overlays) {
       const label = `${ov.colour ? ov.colour.toLowerCase() + ' ' : ''}${ov.geometry || ov.name}`;
       const status = (!ov.geometry || !ov.colour) ? 'unknown' : (ov.inferred ? 'inferred' : 'recognised');
+      const details = [];
+      if (ov.anchor) details.push(ov.anchor);
+      if (ov.rotation !== null) details.push(`rotated ${ov.rotation}deg clockwise`);
+      if (ov.fimbriation) details.push('fimbriated');
       const note = !ov.geometry ? 'not in vocabulary; looks like a charge in a list'
-                 : !ov.colour ? 'colour not stated'
-                 : ov.inferred ? 'shares colour with the previous item in the list'
-                 : `${ov.anchor}${ov.fimbriation ? ', fimbriated' : ''}`;
+                 : !ov.colour ? `colour not stated${details.length ? `; ${details.join(', ')}` : ''}`
+                 : ov.inferred ? `shares colour with the previous item in the list${details.length ? `; ${details.join(', ')}` : ''}`
+                 : details.join(', ');
       const it = item('Overlay', label, status, note, ov.colour);
       if (!ov.geometry) it.phrase = ov.name;
     }
 
     const overlayOut = overlays.map(o => ({
       geometry: o.geometry, name: o.name, colour: o.colour, hex: o.hex, anchor: o.anchor,
-      span: o.span, rotation: o.rotation, points: o.points, fimbriation: o.fimbriation,
+      span: o.span, size: o.size, rotation: o.rotation, points: o.points, fimbriation: o.fimbriation,
       status: (!o.geometry || !o.colour) ? 'unknown' : (o.inferred ? 'inferred' : 'recognised')
     }));
 
