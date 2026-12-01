@@ -345,21 +345,25 @@ function renderGeometryControls() {
   const container = $("geometryControls");
   container.querySelectorAll("[data-geometry-control]").forEach(input => {
     input.oninput = () => {
-      if (!input.value || !input.validity.valid) return;
-      const value = Number(input.value);
-      if (!Number.isFinite(value)) return;
       const scope = input.dataset.scope;
       const index = Number(input.dataset.index);
-      const unitsNow = coordinateRatioUnits();
+      const kind = input.dataset.kind;
       const target = scope === "custom"
         ? draft.customOverlays[index]
         : { ...(parsed.record.overlays[index] || {}), ...(draft.overlayEdits[index] || {}) };
       if (!target) return;
-      const kind = input.dataset.kind;
       if (kind === "colour") {
         target.colour = input.value;
         target.hex = input.value;
-      } else if (kind === "diameter") {
+        renderLive();
+        renderResults();
+        return;
+      }
+      if (!input.value || !input.validity.valid) return;
+      const value = Number(input.value);
+      if (!Number.isFinite(value)) return;
+      const unitsNow = coordinateRatioUnits();
+      if (kind === "diameter") {
         target.size = value / unitsNow.width;
       } else if (kind === "position") {
         const position = overlayPosition(target);
