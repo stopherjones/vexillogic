@@ -1,0 +1,1434 @@
+{
+  "version": 2,
+  "flags": [
+    {
+      "id": "flag_mx4mdu0t",
+      "country": "Angola",
+      "description": "standard rectangular flag, 3:2 2 equal horizontal stripes, #CC092F over #000000.",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "3:2"
+      },
+      "field": {
+        "type": "divided",
+        "divisions": [
+          {
+            "count": 2,
+            "orientation": "horizontal",
+            "equal": true,
+            "colours": [
+              {
+                "index": 0,
+                "slot": "upper",
+                "colour": "#CC092F",
+                "hex": "#CC092F"
+              },
+              {
+                "index": 1,
+                "slot": "lower",
+                "colour": "#000000",
+                "hex": "#000000"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null
+        },
+        {
+          "group": "Format",
+          "text": "3:2",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "2 stripes",
+          "status": "recognised",
+          "note": "2 divisions",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "horizontal",
+          "status": "recognised",
+          "note": "orientation",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "recognised",
+          "note": "equal divisions",
+          "colour": null
+        },
+        {
+          "group": "Colour",
+          "text": "#CC092F (upper)",
+          "status": "recognised",
+          "note": "stated position",
+          "colour": "#CC092F"
+        },
+        {
+          "group": "Colour",
+          "text": "#000000 (lower)",
+          "status": "recognised",
+          "note": "stated position",
+          "colour": "#000000"
+        }
+      ],
+      "updated": "2026-12-01T11:35:15.502Z"
+    },
+    {
+      "id": "flag_mx4mehtj",
+      "country": "Algeria",
+      "description": "standard rectangular flag, 3:2 2 equal vertical stripes, #007A33 over #ffffff.",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "3:2"
+      },
+      "field": {
+        "type": "divided",
+        "divisions": [
+          {
+            "count": 2,
+            "orientation": "vertical",
+            "equal": true,
+            "colours": [
+              {
+                "index": 0,
+                "slot": "left",
+                "colour": "#007A33",
+                "hex": "#007A33"
+              },
+              {
+                "index": 1,
+                "slot": "right",
+                "colour": "#FFFFFF",
+                "hex": "#FFFFFF"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null
+        },
+        {
+          "group": "Format",
+          "text": "3:2",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "2 stripes",
+          "status": "recognised",
+          "note": "2 divisions",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "vertical",
+          "status": "recognised",
+          "note": "orientation",
+          "colour": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "recognised",
+          "note": "equal divisions",
+          "colour": null
+        },
+        {
+          "group": "Colour",
+          "text": "#007A33 (left)",
+          "status": "recognised",
+          "note": "stated position",
+          "colour": "#007A33"
+        },
+        {
+          "group": "Colour",
+          "text": "#FFFFFF (right)",
+          "status": "recognised",
+          "note": "stated position",
+          "colour": "#FFFFFF"
+        }
+      ],
+      "updated": "2026-12-01T11:35:54.441Z"
+    },
+    {
+      "id": "flag_mx4pwjaf",
+      "country": "Benin",
+      "description": "1 vertical stripe at the hoist 1/3 green;\n2 horizontal stripes at the fly 2/3 yellow red ",
+      "format": {
+        "shape": "rectangle",
+        "ratio": null
+      },
+      "field": {
+        "type": "split",
+        "orientation": "vertical",
+        "children": [
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "recognised",
+            "node": {
+              "type": "fill",
+              "colour": "green",
+              "hex": "#009246"
+            }
+          },
+          {
+            "size": 0.6666666666666666,
+            "sizeStatus": "recognised",
+            "node": {
+              "type": "split",
+              "orientation": "horizontal",
+              "children": [
+                {
+                  "size": 0.5,
+                  "sizeStatus": "inferred",
+                  "node": {
+                    "type": "fill",
+                    "colour": "yellow",
+                    "hex": "#FCD116"
+                  }
+                },
+                {
+                  "size": 0.5,
+                  "sizeStatus": "inferred",
+                  "node": {
+                    "type": "fill",
+                    "colour": "red",
+                    "hex": "#CE1126"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "no shape stated",
+          "status": "inferred",
+          "note": "defaulted to rectangle",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "1 vertical stripe",
+          "status": "recognised",
+          "note": "1 divisions",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "1/3",
+          "status": "recognised",
+          "note": "size of this region",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "hoist",
+          "status": "recognised",
+          "note": "side",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "2 horizontal stripes",
+          "status": "recognised",
+          "note": "2 divisions",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "inferred",
+          "note": "divisions assumed equal",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "2/3",
+          "status": "recognised",
+          "note": "size of this region",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "fly",
+          "status": "recognised",
+          "note": "side",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "green",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#009246",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "yellow",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#FCD116",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "red",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#CE1126",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:13:38.106Z"
+    },
+    {
+      "id": "flag_mx4q4p7f",
+      "country": "Albania",
+      "description": "standard rectangular flag 3:2 #FF0000 ",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "3:2"
+      },
+      "field": {
+        "type": "fill",
+        "colour": "#FF0000",
+        "hex": "#FF0000"
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Format",
+          "text": "3:2",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "#FF0000",
+          "status": "inferred",
+          "note": "single colour taken as the field",
+          "colour": "#FF0000",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:23:11.823Z"
+    },
+    {
+      "id": "flag_mx4q9h3w",
+      "country": "Afghanistan",
+      "description": "standard rectangular flag 3:2 #ffffff",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "3:2"
+      },
+      "field": {
+        "type": "fill",
+        "colour": "#FFFFFF",
+        "hex": "#FFFFFF"
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Format",
+          "text": "3:2",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "#FFFFFF",
+          "status": "inferred",
+          "note": "single colour taken as the field",
+          "colour": "#FFFFFF",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:23:48.038Z"
+    },
+    {
+      "id": "flag_mx4qab79",
+      "country": "Andorra",
+      "description": "standard rectangular flag 10:7\n3 vertical stripes #10069f #fedd00 #d50032",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "10:7"
+      },
+      "field": {
+        "type": "split",
+        "orientation": "vertical",
+        "children": [
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#10069F",
+              "hex": "#10069F"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#FEDD00",
+              "hex": "#FEDD00"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#D50032",
+              "hex": "#D50032"
+            }
+          }
+        ]
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Format",
+          "text": "10:7",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "3 vertical stripes",
+          "status": "recognised",
+          "note": "3 divisions",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "inferred",
+          "note": "divisions assumed equal",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#10069F",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#10069F",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#FEDD00",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#FEDD00",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#D50032",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#D50032",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:25:43.420Z"
+    },
+    {
+      "id": "flag_mx4qfc22",
+      "country": "Argentina",
+      "description": "standard rectangular flag 14:9;\n3 horizontal stripes #74ACDF #ffffff #74ACDF",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "14:9"
+      },
+      "field": {
+        "type": "split",
+        "orientation": "horizontal",
+        "children": [
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#74ACDF",
+              "hex": "#74ACDF"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#FFFFFF",
+              "hex": "#FFFFFF"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#74ACDF",
+              "hex": "#74ACDF"
+            }
+          }
+        ]
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Format",
+          "text": "14:9",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "3 horizontal stripes",
+          "status": "recognised",
+          "note": "3 divisions",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "inferred",
+          "note": "divisions assumed equal",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#74ACDF",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#74ACDF",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#FFFFFF",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#FFFFFF",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#74ACDF",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#74ACDF",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:28:48.081Z"
+    },
+    {
+      "id": "flag_mx4qha6x",
+      "country": "Armenia",
+      "description": "standard rectangular flag 2:1\n3 horizontal stripes #D90012 #0033A0 #F2A800",
+      "format": {
+        "shape": "rectangle",
+        "ratio": "2:1"
+      },
+      "field": {
+        "type": "split",
+        "orientation": "horizontal",
+        "children": [
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#D90012",
+              "hex": "#D90012"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#0033A0",
+              "hex": "#0033A0"
+            }
+          },
+          {
+            "size": 0.3333333333333333,
+            "sizeStatus": "inferred",
+            "node": {
+              "type": "fill",
+              "colour": "#F2A800",
+              "hex": "#F2A800"
+            }
+          }
+        ]
+      },
+      "overlays": [],
+      "items": [
+        {
+          "group": "Format",
+          "text": "rectangular",
+          "status": "recognised",
+          "note": "shape",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Format",
+          "text": "2:1",
+          "status": "recognised",
+          "note": "ratio",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "3 horizontal stripes",
+          "status": "recognised",
+          "note": "3 divisions",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Field",
+          "text": "equal",
+          "status": "inferred",
+          "note": "divisions assumed equal",
+          "colour": null,
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#D90012",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#D90012",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#0033A0",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#0033A0",
+          "phrase": null
+        },
+        {
+          "group": "Colour",
+          "text": "#F2A800",
+          "status": "recognised",
+          "note": "field colour",
+          "colour": "#F2A800",
+          "phrase": null
+        }
+      ],
+      "updated": "2026-12-01T13:30:17.285Z"
+    }
+  ],
+  "vocabulary": [
+    {
+      "id": "seed_0",
+      "category": "colour",
+      "name": "red",
+      "terms": [
+        "red"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_1",
+      "category": "colour",
+      "name": "green",
+      "terms": [
+        "green"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_2",
+      "category": "colour",
+      "name": "white",
+      "terms": [
+        "white"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_3",
+      "category": "colour",
+      "name": "black",
+      "terms": [
+        "black"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_4",
+      "category": "colour",
+      "name": "blue",
+      "terms": [
+        "blue"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_5",
+      "category": "colour",
+      "name": "yellow",
+      "terms": [
+        "yellow"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_6",
+      "category": "colour",
+      "name": "gold",
+      "terms": [
+        "gold",
+        "golden"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_7",
+      "category": "colour",
+      "name": "orange",
+      "terms": [
+        "orange"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_8",
+      "category": "field",
+      "name": "field",
+      "terms": [
+        "field",
+        "background",
+        "ground"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_8",
+      "category": "shape",
+      "name": "rectangle",
+      "terms": [
+        "rectangle",
+        "rectangular"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_9",
+      "category": "shape",
+      "name": "square",
+      "terms": [
+        "square"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_10",
+      "category": "shape",
+      "name": "pennant",
+      "terms": [
+        "pennant",
+        "pennon"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_11",
+      "category": "shape",
+      "name": "swallowtail",
+      "terms": [
+        "swallowtail"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_12",
+      "category": "orientation",
+      "name": "horizontal",
+      "terms": [
+        "horizontal",
+        "horizontally"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_13",
+      "category": "orientation",
+      "name": "vertical",
+      "terms": [
+        "vertical",
+        "vertically"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_14",
+      "category": "orientation",
+      "name": "diagonal",
+      "terms": [
+        "diagonal",
+        "diagonally"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_15",
+      "category": "division",
+      "name": "stripe",
+      "terms": [
+        "stripe",
+        "stripes",
+        "band",
+        "bands",
+        "division",
+        "divisions"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_16",
+      "category": "division",
+      "name": "halves",
+      "terms": [
+        "halves",
+        "half"
+      ],
+      "attributes": {
+        "count": 2,
+        "equal": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_17",
+      "category": "position",
+      "name": "above",
+      "terms": [
+        "above",
+        "over"
+      ],
+      "attributes": {
+        "relation": "above"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_18",
+      "category": "position",
+      "name": "below",
+      "terms": [
+        "below",
+        "under"
+      ],
+      "attributes": {
+        "relation": "below"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_19",
+      "category": "position",
+      "name": "top",
+      "terms": [
+        "top",
+        "upper"
+      ],
+      "attributes": {
+        "slot": "top"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_20",
+      "category": "position",
+      "name": "bottom",
+      "terms": [
+        "bottom",
+        "lower"
+      ],
+      "attributes": {
+        "slot": "bottom"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_22",
+      "category": "position",
+      "name": "hoist",
+      "terms": [
+        "hoist",
+        "left"
+      ],
+      "attributes": {
+        "side": "left"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_23",
+      "category": "position",
+      "name": "fly",
+      "terms": [
+        "fly",
+        "right"
+      ],
+      "attributes": {
+        "side": "right"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_23",
+      "category": "position",
+      "name": "centre",
+      "terms": [
+        "centre",
+        "center",
+        "middle",
+        "central"
+      ],
+      "attributes": {
+        "anchor": "centre"
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_25",
+      "category": "size",
+      "name": "one third",
+      "terms": [
+        "one third",
+        "a third"
+      ],
+      "attributes": {
+        "value": 0.3333333333333333
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_26",
+      "category": "size",
+      "name": "two thirds",
+      "terms": [
+        "two thirds"
+      ],
+      "attributes": {
+        "value": 0.6666666666666666
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_27",
+      "category": "size",
+      "name": "one half",
+      "terms": [
+        "one half"
+      ],
+      "attributes": {
+        "value": 0.5
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_28",
+      "category": "size",
+      "name": "full",
+      "terms": [
+        "full"
+      ],
+      "attributes": {
+        "full": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_24",
+      "category": "charge",
+      "name": "star",
+      "terms": [
+        "star",
+        "stars"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_25",
+      "category": "charge",
+      "name": "crescent",
+      "terms": [
+        "crescent"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_26",
+      "category": "charge",
+      "name": "cross",
+      "terms": [
+        "cross"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_27",
+      "category": "charge",
+      "name": "disc",
+      "terms": [
+        "disc",
+        "circle"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_28",
+      "category": "charge",
+      "name": "sun",
+      "terms": [
+        "sun"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_34",
+      "category": "charge",
+      "name": "pall",
+      "terms": [
+        "pall",
+        "y-shape"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_35",
+      "category": "charge",
+      "name": "triangle",
+      "terms": [
+        "triangle"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_36",
+      "category": "charge",
+      "name": "saltire",
+      "terms": [
+        "saltire"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_37",
+      "category": "charge",
+      "name": "chevron",
+      "terms": [
+        "chevron"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_29",
+      "category": "modifier",
+      "name": "equal",
+      "terms": [
+        "equal",
+        "equally"
+      ],
+      "attributes": {
+        "equal": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_39",
+      "category": "modifier",
+      "name": "alternating",
+      "terms": [
+        "alternating",
+        "alternate",
+        "alternately"
+      ],
+      "attributes": {
+        "alternating": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_40",
+      "category": "modifier",
+      "name": "rotated",
+      "terms": [
+        "rotated"
+      ],
+      "attributes": {
+        "rotated": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_41",
+      "category": "modifier",
+      "name": "fimbriated",
+      "terms": [
+        "fimbriated",
+        "fimbrated"
+      ],
+      "attributes": {
+        "fimbriated": true
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_42",
+      "category": "modifier",
+      "name": "double width",
+      "terms": [
+        "double width",
+        "double-width"
+      ],
+      "attributes": {
+        "weight": 2
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_30",
+      "category": "modifier",
+      "name": "five-pointed",
+      "terms": [
+        "five-pointed"
+      ],
+      "attributes": {
+        "points": 5
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_31",
+      "category": "modifier",
+      "name": "six-pointed",
+      "terms": [
+        "six-pointed"
+      ],
+      "attributes": {
+        "points": 6
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_32",
+      "category": "modifier",
+      "name": "eight-pointed",
+      "terms": [
+        "eight-pointed"
+      ],
+      "attributes": {
+        "points": 8
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_33",
+      "category": "quantity",
+      "name": "one",
+      "terms": [
+        "one"
+      ],
+      "attributes": {
+        "value": 1
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_34",
+      "category": "quantity",
+      "name": "two",
+      "terms": [
+        "two"
+      ],
+      "attributes": {
+        "value": 2
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_35",
+      "category": "quantity",
+      "name": "three",
+      "terms": [
+        "three"
+      ],
+      "attributes": {
+        "value": 3
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_36",
+      "category": "quantity",
+      "name": "four",
+      "terms": [
+        "four"
+      ],
+      "attributes": {
+        "value": 4
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_37",
+      "category": "quantity",
+      "name": "five",
+      "terms": [
+        "five"
+      ],
+      "attributes": {
+        "value": 5
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_38",
+      "category": "quantity",
+      "name": "six",
+      "terms": [
+        "six"
+      ],
+      "attributes": {
+        "value": 6
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_39",
+      "category": "quantity",
+      "name": "seven",
+      "terms": [
+        "seven"
+      ],
+      "attributes": {
+        "value": 7
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_40",
+      "category": "quantity",
+      "name": "eight",
+      "terms": [
+        "eight"
+      ],
+      "attributes": {
+        "value": 8
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_41",
+      "category": "quantity",
+      "name": "nine",
+      "terms": [
+        "nine"
+      ],
+      "attributes": {
+        "value": 9
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_42",
+      "category": "quantity",
+      "name": "ten",
+      "terms": [
+        "ten"
+      ],
+      "attributes": {
+        "value": 10
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_43",
+      "category": "quantity",
+      "name": "eleven",
+      "terms": [
+        "eleven"
+      ],
+      "attributes": {
+        "value": 11
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_44",
+      "category": "quantity",
+      "name": "twelve",
+      "terms": [
+        "twelve"
+      ],
+      "attributes": {
+        "value": 12
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_45",
+      "category": "quantity",
+      "name": "thirteen",
+      "terms": [
+        "thirteen"
+      ],
+      "attributes": {
+        "value": 13
+      },
+      "source": "built-in"
+    },
+    {
+      "id": "seed_21",
+      "category": "position",
+      "name": "left",
+      "terms": [
+        "left",
+        "hoist"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "seed_22",
+      "category": "position",
+      "name": "right",
+      "terms": [
+        "right",
+        "fly"
+      ],
+      "attributes": {},
+      "source": "built-in"
+    },
+    {
+      "id": "learned_dlcl73f",
+      "category": "colour",
+      "name": "cc",
+      "terms": [
+        "cc"
+      ],
+      "attributes": {},
+      "source": "learned"
+    }
+  ]
+}

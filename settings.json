@@ -1,0 +1,6 @@
+{
+  "settings": {
+    "version": 1,
+    "storage": "browser-localStorage"
+  }
+}
