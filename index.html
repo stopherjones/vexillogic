@@ -80,6 +80,9 @@
   .flag-box svg { display:block; width:100%; height:auto; border-radius:4px; }
   .score-big { font-size:2.2rem; font-weight:700; text-align:center; margin:8px 0 12px; }
   .muted { color:var(--muted); font-size:.85rem; }
+  .target { display:flex; flex-direction:column; padding:8px 14px 0; }
+  .note { padding:4px 14px 0; min-height:1em; }
+  .target strong { font-size:1.2rem; }
 </style>
 </head>
 <body>
@@ -210,6 +213,13 @@ const ctxFor = (iconMode) => ({
 });
 const rectShape = (c, id, x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.fill(id)}"${c.ol(id)}/>`;
 const polyShape = (c, id, pts) => `<polygon points="${pts}" fill="${c.fill(id)}"${c.ol(id)}/>`;
+// A straight band of thickness t between two points, drawn as a polygon so it can carry an outline
+function thickLine(x1, y1, x2, y2, t, c, id) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy/len * t/2, ny = dx/len * t/2;
+  return polyShape(c, id, `${x1+nx},${y1+ny} ${x2+nx},${y2+ny} ${x2-nx},${y2-ny} ${x1-nx},${y1-ny}`);
+}
+
 const fieldPart = { id:'field', label:'Field' };
 const pills = (key, values, def) => ({ key, type:'pills', values, def });
 const toggle = (key, def = false) => ({ key, type:'toggle', def });
@@ -240,8 +250,8 @@ const DIVISIONS = {
   pall: { label:'pall', group:'Diagonal', options:[], parts: () => [fieldPart, { id:'pall', label:'Pall' }],
     draw: (o, W, H, c) => {
       const t = 0.25*H;
-      return c.reg('field', rectShape(c, 'field', 0, 0, W, H)) +
-        `<g data-region="pall"><line x1="0" y1="0" x2="${W/2}" y2="${H/2}" stroke="${c.fill('pall')}" stroke-width="${t}"/><line x1="${W}" y1="0" x2="${W/2}" y2="${H/2}" stroke="${c.fill('pall')}" stroke-width="${t}"/><line x1="${W/2}" y1="${H/2}" x2="${W/2}" y2="${H}" stroke="${c.fill('pall')}" stroke-width="${t}"/></g>`;
+      return c.reg('field', rectShape(c, 'field', 0, 0, W, H)) + c.reg('pall',
+        thickLine(0,0,W/2,H/2,t,c,'pall') + thickLine(W,0,W/2,H/2,t,c,'pall') + thickLine(W/2,H/2,W/2,H,t,c,'pall'));
     } },
   lozenge: { label:'lozenge', group:'Shapes', options:[], parts: () => [fieldPart, { id:'lozenge', label:'Lozenge' }],
     draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) +
@@ -271,15 +281,22 @@ const DIVISIONS = {
 
 // Elements are placed charges and overlays. Size is a fraction of the flag height unless the element says it is a width.
 const ELEMENTS = {
-  band: { label:'stripe / band', group:'Stripes', sizeLabel:'Width', options:[pills('orientation', ['vertical','horizontal'], 'vertical')], usesPosition: true, def:{ size:0.33 },
+  band: { label:'stripe / band', group:'Stripes', sizeLabel:'Width', options:[pills('orientation', ['vertical','horizontal','diagonal ↘','diagonal ↗'], 'vertical')], usesPosition: true, def:{ size:0.33 },
     draw: (e, W, H, c) => {
       const o = e.opts;
       if (o.orientation === 'vertical') {
         const w = o.size*W;
         return c.reg(e.id, rectShape(c, e.id, o.x*W - w/2, 0, w, H));
       }
-      const h = o.size*H;
-      return c.reg(e.id, rectShape(c, e.id, 0, o.y*H - h/2, W, h));
+      if (o.orientation === 'horizontal') {
+        const h = o.size*H;
+        return c.reg(e.id, rectShape(c, e.id, 0, o.y*H - h/2, W, h));
+      }
+      // Diagonal: a band through the placed point, running across the whole flag
+      const down = o.orientation.includes('↘');
+      const dx = W, dy = down ? H : -H, len = Math.hypot(dx, dy);
+      const ux = dx/len, uy = dy/len, L = W + H, px = o.x*W, py = o.y*H;
+      return c.reg(e.id, thickLine(px - ux*L, py - uy*L, px + ux*L, py + uy*L, o.size*H, c, e.id));
     } },
   cross: { label:'cross', group:'Crosses', sizeLabel:'Size', options:[toggle('fimb')], usesPosition: true,
     draw: (e, W, H, c) => {
@@ -292,8 +309,8 @@ const ELEMENTS = {
     draw: (e, W, H, c) => {
       const t = e.opts.size*0.4*H, band = 0.02*H;
       let s = '';
-      if (e.opts.fimb) s += `<g data-region="${e.id}-fimb"><line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c.fill(`${e.id}-fimb`)}" stroke-width="${t + 2*band}"/><line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c.fill(`${e.id}-fimb`)}" stroke-width="${t + 2*band}"/></g>`;
-      return s + c.reg(e.id, `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c.fill(e.id)}" stroke-width="${t}"/><line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c.fill(e.id)}" stroke-width="${t}"/>`);
+      if (e.opts.fimb) s += `<g data-region="${e.id}-fimb">${thickLine(0,0,W,H,t+2*band,c,`${e.id}-fimb`)}${thickLine(W,0,0,H,t+2*band,c,`${e.id}-fimb`)}</g>`;
+      return s + c.reg(e.id, thickLine(0,0,W,H,t,c,e.id) + thickLine(W,0,0,H,t,c,e.id));
     } },
   triangle: { label:'triangle', group:'Shapes', sizeLabel:'Width', options:[pills('edge', ['hoist','fly'], 'hoist')], usesPosition: false, def:{ size:0.4 },
     draw: (e, W, H, c) => {
@@ -381,6 +398,10 @@ function drawFlag() {
   let s = `<svg class="flag" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   s += DIVISIONS[state.division.type].draw(state.division.opts, W, H, c);
   for (const e of state.elements) s += ELEMENTS[e.type].draw(e, W, H, c);
+  // Preview of the element being added: uncoloured, so it shows as a dashed outline while you adjust it
+  if (state.addType && state.draft) {
+    s += `<g opacity="0.85">${ELEMENTS[state.addType].draw({ id:'draft', type:state.addType, opts: state.draft.opts }, W, H, c)}</g>`;
+  }
   return s + '</svg>';
 }
 // Small black and white icon for a design, drawn with the same code as the flag
@@ -419,10 +440,10 @@ function placementControls(opts, type, target) {
   if (!usesPosition(type)) return '';
   if (type === 'band') {
     // A vertical stripe only needs across; a horizontal stripe only needs down
-    const vertical = opts.orientation === 'vertical';
-    const key = vertical ? 'x' : 'y', label = vertical ? 'Across' : 'Down';
-    return `<div class="label">${label}: <span data-readout="${key}">${Math.round(opts[key]*100)}%</span></div>
-      <input type="range" min="0.05" max="0.95" step="0.05" value="${opts[key]}" data-slide="${key}" data-target="${target}">`;
+    const keys = opts.orientation === 'vertical' ? ['x'] : opts.orientation === 'horizontal' ? ['y'] : ['x','y'];
+    const names = { x:'Across', y:'Down' };
+    return keys.map(key => `<div class="label">${names[key]}: <span data-readout="${key}">${Math.round(opts[key]*100)}%</span></div>
+      <input type="range" min="0.05" max="0.95" step="0.05" value="${opts[key]}" data-slide="${key}" data-target="${target}">`).join('');
   }
   const grid = [0.2, 0.5, 0.8], cells = [];
   for (const y of grid) for (const x of grid) {
@@ -519,7 +540,7 @@ function stackHtml() {
 // ---------- Render ----------
 function render() {
   document.getElementById('stage').innerHTML = drawFlag();
-  document.getElementById('modes').innerHTML = modeBar();
+  document.getElementById('modes').innerHTML = modeBar() + (GAME.submitted ? '' : targetBanner()) + '<p class="muted note" id="note"></p>';
   if (GAME.submitted && GAME.result) {
     document.getElementById('work').innerHTML = revealSection();
     document.getElementById('stack').innerHTML = '';
@@ -635,7 +656,7 @@ function bind() {
 }
 
 function bindFlagClicks() {
-  document.querySelectorAll('#stage [data-region]').forEach(g => g.onclick = () => {
+  document.querySelectorAll('#stage [data-region]:not([data-region^="draft"])').forEach(g => g.onclick = () => {
     state.sel = g.dataset.region; state.picker = { id: g.dataset.region, base: null }; render();
   });
 }
@@ -654,16 +675,32 @@ function bindPicker() {
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { state.picker = null; render(); });
 }
 
-document.getElementById('reset').onclick = () => { resetBuilder(); render(); };
+function startAttempt() {
+  if (GAME.mode === 'daily' && dailyDone()) { setNote("Today's flag is finished. Try a random flag, or come back tomorrow."); return; }
+  GAME.submitted = false; GAME.result = null;
+  resetBuilder();
+  render();
+}
+function dailyDone() {
+  const store = loadStore();
+  return !!(store.daily && store.daily.date === todayKey() && GAME.target && store.daily.country === GAME.target.country);
+}
+function setNote(text) {
+  const el = document.getElementById('note');
+  if (el) el.textContent = text;
+}
+document.getElementById('reset').onclick = startAttempt;
 
 // Delegated handlers for the game controls (they sit outside the builder's own bindings)
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-mode],[data-submit],[data-next],[data-back]');
+  const t = e.target.closest('[data-mode],[data-submit],[data-next],[data-back],[data-save-entry],[data-reset]');
   if (!t) return;
-  if (t.dataset.mode) startMode(t.dataset.mode);
+  if (t.dataset.saveEntry) saveEntry();
+  else if (t.dataset.mode) startMode(t.dataset.mode);
   else if (t.dataset.submit) submitFlag();
   else if (t.dataset.next) startMode('random');
   else if (t.dataset.back) startMode('daily');
+  if (t.dataset.reset) startAttempt();
 });
 
 // ---------- Game: targets, modes, scoring ----------
@@ -802,6 +839,8 @@ function resetBuilder() {
 }
 
 function submitFlag() {
+  // An element that was never added is not part of the flag
+  state.addType = null; state.draft = null;
   const guess = builderRecord();
   const target = normaliseTarget(GAME.target);
   const s = FlagParser.score(target, guess);
@@ -816,8 +855,28 @@ function submitFlag() {
   render();
 }
 
+const AUTHOR = new URLSearchParams(location.search).has('author');
+
 function submitBar() {
-  return `<div class="sec" style="display:flex;justify-content:flex-end"><button class="tick" data-submit="1" aria-label="Submit">✓ Submit</button></div>`;
+  const save = AUTHOR ? `<button class="pill" data-save-entry="1">Save as database entry</button>` : '';
+  return `<div class="sec" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">${save}<button class="tick" data-submit="1" aria-label="Submit">✓ Submit</button></div>`;
+}
+
+// Author mode: turn the current build into a database entry and download it
+function saveEntry() {
+  const country = (prompt('Country name for this flag?') || '').trim();
+  if (!country) return;
+  const record = builderRecord();
+  const entry = { id: 'flag_' + country.toLowerCase().replace(/[^a-z0-9]+/g, '_'), country,
+    description: `Built in the flag builder: ${state.ratio}, ${state.division.type}`,
+    format: { shape: 'rectangle', ratio: record.format.ratio },
+    field: record.field, overlays: record.overlays, updated: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = entry.id + '.json'; a.click();
+  URL.revokeObjectURL(a.href);
+  const store = loadStore(); store.authored = [...(store.authored || []).filter(x => x.id !== entry.id), entry]; saveStore(store);
+  alert(`Saved ${country}. Add the downloaded file to tools/entries/ and run tools/merge_flags.py.`);
 }
 
 function revealSection() {
@@ -833,9 +892,18 @@ function revealSection() {
     </div>
     <p class="muted">Field ${r.base}% · overlays ${r.overlays == null ? 'n/a' : r.overlays + '%'} · ratio ${r.ratio ? 'matches' : 'differs'}</p>
     <div class="pills" style="margin-top:12px">
-      ${GAME.mode === 'random' ? '<button class="pill on" data-next="1">Another random flag</button>' : ''}
-      <button class="pill" data-back="1">Back to flag of the day</button>
-    </div></div>`;
+      ${GAME.mode === 'random'
+        ? '<button class="pill on" data-next="1">Another random flag</button><button class="pill" data-back="1">Flag of the day</button>'
+        : '<button class="pill on" data-next="1">Play a random flag</button>'}
+    </div>
+    ${GAME.mode === 'daily' ? '<p class="muted">Come back tomorrow for the next flag of the day.</p>' : ''}
+    </div>`;
+}
+
+function targetBanner() {
+  if (!GAME.target) return '';
+  const label = GAME.mode === 'daily' ? 'Flag of the day' : 'Random flag';
+  return `<div class="target"><span class="muted">${label}</span><strong>Draw: ${GAME.target.country}</strong></div>`;
 }
 
 function modeBar() {
