@@ -59,3 +59,14 @@
   .color-choice{width:23px;height:23px;min-width:23px}
   .game-actions{align-items:flex-start;flex-direction:column}
 }
+
+/* Editable words in locked lines */
+.game-line-text{line-height:2.1}
+.slot-pill{display:inline-block;margin:0 2px;padding:3px 11px;border-radius:999px;border:1px solid #9aa8b5;background:#fff;color:#263542;font:inherit;cursor:pointer}
+.slot-pill:hover{border-color:#547b9b}
+.slot-pill.active{border-color:#263f55;background:#edf5fa;box-shadow:0 0 0 2px #263f5522}
+.alt-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;border:1px dashed #b8c3cd;border-radius:9px;background:#f8fafb}
+.alt-chip{min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid #c6cdd4;background:#fff;color:#263542;font:inherit;font-size:.9rem;cursor:pointer}
+.alt-chip:hover{border-color:#547b9b}
+.alt-chip.remove{color:#9b2d27;border-color:#e6c2be;background:#fff7f6}
+.add-detail{font-weight:700;font-size:1.1rem}

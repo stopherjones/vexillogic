@@ -57,6 +57,8 @@
     ['charge','sun',['sun'],{}], ['charge','pall',['pall','y-shape'],{}],
     ['charge','triangle',['triangle'],{}], ['charge','saltire',['saltire'],{}],
     ['charge','chevron',['chevron'],{}],
+    ['charge','union jack',['union jack'],{composite:'union-jack', defaultPoint:'canton', defaultSize:0.5}],
+    ['arrangement','southern cross',['southern cross'],{layout:'southern-cross'}],
     ['modifier','equal',['equal','equally'],{equal:true}],
     ['modifier','alternating',['alternating','alternate','alternately'],{alternating:true}],
     ['modifier','rotated',['rotated'],{rotated:true}],
@@ -303,11 +305,23 @@
           continue;
         }
         if (e.kind === 'conj' || e.kind === 'sep') { listOpen = true; continue; }
+        if (e.kind === 'arrangement') {
+          const colour = pendingColour;
+          for (const p of ARRANGEMENTS[e.attrs.layout] || []) {
+            const ov = { geometry:'star', name:'star', colour, hex: colourHex(colour), inferred:false,
+                         anchor:null, span:null, size:p.size, rotation:null, points:p.points,
+                         fimbriation: pendingFim, x:p.x, y:p.y };
+            made.push(ov);
+          }
+          lastOv = made[made.length - 1] || lastOv;
+          pendingColour = null; pendingFim = null; listOpen = false;
+          continue;
+        }
         if (e.kind === 'charge') {
           if (lastOv && lastOv.geometry === e.value && !listOpen) continue; // "pall (Y-shape)" is one pall
           let colour = pendingColour, inferred = false;
           if (!colour && listOpen && lastOv && lastOv.colour) { colour = lastOv.colour; inferred = true; }
-          const ov = { geometry: e.value, name: e.value, colour, hex: colourHex(colour), inferred,
+          const ov = { geometry: e.attrs.composite || e.value, name: e.value, colour, hex: colourHex(colour), inferred,
                        anchor: null, span: null, size: null, rotation: null, points: pendingPoints, fimbriation: pendingFim };
           made.push(ov); lastOv = ov;
           pendingColour = null; pendingPoints = null; pendingFim = null; listOpen = false;
@@ -337,6 +351,11 @@
       }
       for (const ov of made) {
         ov.anchor = anchor || ov.anchor || (ov.geometry ? 'centre' : null);
+        if (ov.x == null) {
+          const base = ov.geometry === 'union-jack' ? CANTON_POINT : (ANCHOR_POINTS[ov.anchor] || ANCHOR_POINTS.centre);
+          [ov.x, ov.y] = base;
+        }
+        if (ov.size == null) ov.size = (ov.geometry && VOID_DEFAULT_SIZE[ov.geometry]) || 0.5;
         if (span) ov.span = span;
         if (size !== null) ov.size = size;
         if (rotation !== null) ov.rotation = rotation;
@@ -362,7 +381,7 @@
       const weighted = c.some(e => e.kind === 'modifier' && e.attrs.weight);
       if (weighted && last && last.type === 'region') { applyWeight(last.obj, c); continue; }
       if (divIdx >= 0) { last = regionClause(c, divIdx); continue; }
-      if (c.some(e => e.kind === 'charge')) { last = overlayClause(c) || last; continue; }
+      if (c.some(e => e.kind === 'charge' || e.kind === 'arrangement')) { last = overlayClause(c) || last; continue; }
       last = attributeClause(c) || last;
     }
 
@@ -437,7 +456,7 @@
 
     const overlayOut = overlays.map(o => ({
       geometry: o.geometry, name: o.name, colour: o.colour, hex: o.hex, anchor: o.anchor,
-      span: o.span, size: o.size, rotation: o.rotation, points: o.points, fimbriation: o.fimbriation,
+      x: o.x, y: o.y, span: o.span, size: o.size, rotation: o.rotation, points: o.points, fimbriation: o.fimbriation,
       status: (!o.geometry || !o.colour) ? 'unknown' : (o.inferred ? 'inferred' : 'recognised')
     }));
 
@@ -541,7 +560,13 @@
     let got = 0;
     const details = [];
     for (const t of tOvs) {
-      const gi = gOvs.findIndex((g, i) => !used.has(i) && g.geometry === t.geometry);
+      // Pick the nearest unused charge of the same kind, so stars match their own neighbours
+      let gi = -1, best = Infinity;
+      gOvs.forEach((g, i) => {
+        if (used.has(i) || g.geometry !== t.geometry) return;
+        const d = (t.x != null && g.x != null) ? Math.hypot(t.x - g.x, t.y - g.y) : 0;
+        if (d < best) { best = d; gi = i; }
+      });
       if (gi < 0) { details.push({ ok: false, want: describeOv(t), have: 'missing', parts: ['present'] }); continue; }
       used.add(gi);
       const g = gOvs[gi];
@@ -555,7 +580,13 @@
         pts += 0.15 * fimMatch;
         if (fimMatch < 1) parts.push('fimbriation');
       } else pts += 0.15;
-      if (!t.anchor || g.anchor === t.anchor) pts += 0.15; else parts.push('anchor');
+      if (t.x != null && g.x != null) {
+        // Forgiving: full credit within 0.05 of the target, falling to nothing at 0.2
+        const d = Math.hypot(t.x - g.x, t.y - g.y);
+        const credit = Math.max(0, Math.min(1, (0.2 - d) / 0.15));
+        pts += 0.15 * credit;
+        if (credit < 1) parts.push('position');
+      } else if (!t.anchor || g.anchor === t.anchor) pts += 0.15; else parts.push('anchor');
       got += pts;
       details.push({ ok: parts.length === 0, want: describeOv(t), have: describeOv(g), parts });
     }
@@ -644,7 +675,26 @@
     'triangle from the hoist', 'pall rotated 90deg from the hoist',
     'full width', 'double width', 'fimbriated with white'
   ];
-  const VERSION = 3;
+  // Named positions as points on the flag (x across, y down, both 0 to 1)
+  const ANCHOR_POINTS = { centre:[0.5,0.5], hoist:[0.25,0.5], left:[0.25,0.5], fly:[0.75,0.5],
+                          right:[0.75,0.5], top:[0.5,0.25], bottom:[0.5,0.75] };
+  // Canton is the top-left quarter, so charges in it are placed inside that area
+  const CANTON_POINT = [0.25, 0.25];
+
+  // Named arrangements of charges. Each entry is one placed charge (x, y, size, points).
+  // Positions are approximate: check them against the standard proportions before relying on them.
+  const VOID_DEFAULT_SIZE = { star:0.5, disc:0.5, canton:0.5, 'union-jack':0.5 };
+  const ARRANGEMENTS = {
+    'southern-cross': [
+      { x:0.82, y:0.62, size:0.12, points:5 },
+      { x:0.62, y:0.82, size:0.12, points:5 },
+      { x:0.68, y:0.42, size:0.12, points:5 },
+      { x:0.90, y:0.78, size:0.12, points:5 },
+      { x:0.80, y:0.30, size:0.12, points:5 }
+    ]
+  };
+
+  const VERSION = 4;
   const api = { VERSION, SNIPPETS, CATEGORIES, NAMED_HEX, colourHex, seedVocabulary, tokenise, parse, learn,
                 leaves, score, scoreGame };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

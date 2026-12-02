@@ -22,7 +22,8 @@ let state = {
   newText: "",
   editingId: null,
   editText: "",
-  revealed: false
+  revealed: false,
+  openSlot: null
 };
 
 function utcDate() {
@@ -180,7 +181,9 @@ function formatMarkup() {
 }
 
 function lineDescription(line) {
-  const unknown = (line.result.unrecognised || []).map(item => item.text).filter(Boolean);
+  // Placeholders like "(orientation)" mark missing parts; they aren't words the player typed
+  const unknown = (line.result.unrecognised || []).map(item => item.text)
+    .filter(text => text && !text.startsWith("("));
   return unknown.length ? `<small>Not recognized: ${esc(unknown.join(", "))}</small>` : "";
 }
 
@@ -246,6 +249,86 @@ function renderColorControls(input, container, targetKey, onChange) {
   });
 }
 
+const SLOT_CATEGORIES = new Set(["colour", "orientation", "division", "position", "size", "quantity", "charge", "shape", "arrangement"]);
+
+// Find the recognised words in a line, keeping their positions in the text
+function lineHits(text) {
+  const index = new Map();
+  state.vocabulary.forEach(concept => concept.terms.forEach(term => {
+    const key = term.toLowerCase();
+    if (!index.has(key)) index.set(key, concept);
+  }));
+  const words = [];
+  const re = /\S+/g;
+  let m;
+  while ((m = re.exec(text))) {
+    words.push({ start: m.index, norm: m[0].replace(/[,;.]+$/, "").toLowerCase() });
+  }
+  const hits = [];
+  for (let i = 0; i < words.length;) {
+    let matched = null, span = 0;
+    for (let k = Math.min(3, words.length - i); k >= 1; k--) {
+      const concept = index.get(words.slice(i, i + k).map(w => w.norm).join(" "));
+      if (concept && SLOT_CATEGORIES.has(concept.category)) { matched = concept; span = k; break; }
+    }
+    if (matched) {
+      const first = words[i], last = words[i + span - 1];
+      hits.push({ start: first.start, end: last.start + last.norm.length, concept: matched });
+      i += span;
+    } else {
+      i += 1;
+    }
+  }
+  return hits;
+}
+
+// Other words in the same group: the choices offered when a pill is tapped
+function slotAlternatives(concept) {
+  if (concept.category === "modifier") return [];
+  let pool = state.vocabulary.filter(c => c.category === concept.category && c.id !== concept.id);
+  if (concept.category === "position") {
+    const key = ["side", "slot", "relation", "anchor"].find(k => concept.attributes && concept.attributes[k]);
+    if (key) pool = pool.filter(c => c.attributes && c.attributes[key]);
+  }
+  if (concept.category === "size") pool = pool.filter(c => !!c.attributes.full === !!concept.attributes.full);
+  return pool;
+}
+
+// Detail words offered by the "+" button
+function detailTerms() {
+  return state.vocabulary
+    .filter(c => c.category === "modifier" || c.category === "size")
+    .map(c => c.terms[0]);
+}
+
+function slotTextMarkup(line) {
+  const text = line.text;
+  let out = "", cursor = 0;
+  lineHits(text).forEach((hit, index) => {
+    out += esc(text.slice(cursor, hit.start));
+    const active = state.openSlot && state.openSlot.lineId === line.id && state.openSlot.index === index;
+    out += `<button class="slot-pill${active ? " active" : ""}" data-slot="${esc(line.id)}" data-slot-index="${index}">${esc(text.slice(hit.start, hit.end))}</button>`;
+    cursor = hit.end;
+  });
+  return out + esc(text.slice(cursor));
+}
+
+function slotPanelMarkup(line) {
+  const open = state.openSlot;
+  if (!open || open.lineId !== line.id) return "";
+  const attr = `data-line-id="${esc(line.id)}"`;
+  if (open.index === "add") {
+    return `<div class="alt-row">${detailTerms().map(term =>
+      `<button class="alt-chip" data-insert="${esc(term)}" ${attr}>+ ${esc(term)}</button>`).join("")}</div>`;
+  }
+  const hit = lineHits(line.text)[open.index];
+  if (!hit) return "";
+  const alternatives = slotAlternatives(hit.concept).map(concept =>
+    `<button class="alt-chip" data-replace="${esc(concept.terms[0])}" data-start="${hit.start}" data-end="${hit.end}" ${attr}>${esc(concept.terms[0])}</button>`
+  ).join("");
+  return `<div class="alt-row">${alternatives}<button class="alt-chip remove" data-start="${hit.start}" data-end="${hit.end}" data-replace="" ${attr}>Remove</button></div>`;
+}
+
 function lineMarkup(line, displayIndex, count) {
   if (state.editingId === line.id) {
     return `<div class="game-line">
@@ -261,8 +344,9 @@ function lineMarkup(line, displayIndex, count) {
     </div>`;
   }
   return `<div class="game-line">
-    <div class="game-line-text">${esc(line.text)}${lineDescription(line)}</div>
+    <div class="game-line-text">${slotTextMarkup(line)}${lineDescription(line)}${slotPanelMarkup(line)}</div>
     <div class="line-tools">
+      <button class="secondary add-detail" data-add-detail="${esc(line.id)}" aria-label="Add detail">+</button>
       <button class="secondary" data-move="up" data-line-id="${esc(line.id)}" aria-label="Move line up" ${displayIndex === 0 ? "disabled" : ""}>↑</button>
       <button class="secondary" data-move="down" data-line-id="${esc(line.id)}" aria-label="Move line down" ${displayIndex === count - 1 ? "disabled" : ""}>↓</button>
       <button class="secondary" data-edit-line="${esc(line.id)}" aria-label="Edit description">✎</button>
@@ -360,6 +444,11 @@ function currentResults() {
 
 function scoreSummary() {
   if (!state.target) return;
+  // No score while the player is still describing; it's shown only once they submit (reveal)
+  if (!state.revealed) {
+    $("scoreSummary").textContent = "";
+    return;
+  }
   const shape = state.format.locked ? state.format.shape : parsedShape(state.format.shapeText);
   const results = currentResults();
   const score = FlagParser.scoreGame(state.target, {
@@ -367,12 +456,13 @@ function scoreSummary() {
     fieldLayers: results.map(result => result.record.field),
     overlays: results.flatMap(result => result.record.overlays || [])
   });
-  $("scoreSummary").textContent = `Current match: ${score.pct}%`;
+  $("scoreSummary").textContent = `Match: ${score.pct}%`;
 }
 
 function showAnswer() {
   if (!state.target) return;
   state.revealed = true;
+  scoreSummary();
   renderAnswer();
   $("revealButton").textContent = "Answer revealed";
   $("revealButton").disabled = true;
@@ -408,6 +498,7 @@ function render() {
   $("revealButton").disabled = !state.target || state.revealed;
   bindFormatControls();
   bindLineControls();
+  bindSlotControls();
 }
 
 function bindFormatControls() {
@@ -591,6 +682,45 @@ function saveEditedLine(id, value) {
   state.editText = "";
   state.activeColor = null;
   render();
+}
+
+function replaceLineText(lineId, start, end, replacement) {
+  const line = state.lines.find(item => item.id === lineId);
+  if (!line) return;
+  const joined = (line.text.slice(0, start) + replacement + line.text.slice(end)).replace(/ {2,}/g, " ");
+  line.text = joined.trim();
+  line.result = FlagParser.parse(line.text, state.vocabulary);
+  state.openSlot = null;
+  render();
+}
+
+function bindSlotControls() {
+  document.querySelectorAll("[data-slot]").forEach(button => {
+    button.onclick = () => {
+      const lineId = button.dataset.slot, index = Number(button.dataset.slotIndex);
+      const same = state.openSlot && state.openSlot.lineId === lineId && state.openSlot.index === index;
+      state.openSlot = same ? null : { lineId, index };
+      render();
+    };
+  });
+  document.querySelectorAll("[data-add-detail]").forEach(button => {
+    button.onclick = () => {
+      const lineId = button.dataset.addDetail;
+      const same = state.openSlot && state.openSlot.lineId === lineId && state.openSlot.index === "add";
+      state.openSlot = same ? null : { lineId, index: "add" };
+      render();
+    };
+  });
+  document.querySelectorAll("[data-insert]").forEach(button => {
+    button.onclick = () => {
+      const line = state.lines.find(item => item.id === button.dataset.lineId);
+      if (!line) return;
+      replaceLineText(line.id, line.text.length, line.text.length, " " + button.dataset.insert);
+    };
+  });
+  document.querySelectorAll("[data-replace]").forEach(button => {
+    button.onclick = () => replaceLineText(button.dataset.lineId, Number(button.dataset.start), Number(button.dataset.end), button.dataset.replace);
+  });
 }
 
 function bindLineControls() {

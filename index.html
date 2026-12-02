@@ -2,50 +2,856 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flag of the Day</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="game.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flag game</title>
+<style>
+  :root { --ink:#1d2630; --muted:#66727e; --line:#dde2e8; --paper:#f5f6f8; --card:#fff; --accent:#263f55; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
+  body { padding-bottom:24px; }
+  header { padding:12px 16px; background:#18232e; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:1.05rem; margin:0; }
+  header button { background:none; border:1px solid #58697a; color:#fff; border-radius:8px; padding:6px 10px; font:inherit; }
+  .stage { position:sticky; top:0; z-index:10; background:var(--paper); padding:10px 14px 8px; border-bottom:1px solid var(--line); }
+  .flag { width:100%; max-width:420px; margin:0 auto; display:block; border-radius:6px; box-shadow:0 1px 4px #0002; }
+  .flag [data-region] { cursor:pointer; }
+  .flag [data-region].sel { stroke:#263f55; stroke-width:3; paint-order:stroke; }
+  section { padding:12px 14px; }
+  h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill { min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid #c5ccd4; background:#fff; color:var(--ink); font:inherit; font-size:.95rem; cursor:pointer; }
+  .pill.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .pill:disabled { opacity:.4; cursor:default; }
+  .panel { margin-top:10px; padding:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .panel .label { font-size:.8rem; color:var(--muted); margin:6px 0; }
+  .rows { display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 10px; background:var(--card); border:1px solid var(--line); border-radius:10px; font:inherit; color:var(--ink); text-align:left; }
+  .row.sel { border-color:var(--accent); box-shadow:0 0 0 2px #263f5522; }
+  .swatch { width:30px; height:30px; border-radius:50%; border:1px solid #0002; flex:0 0 30px; }
+  .swatch.sq { border-radius:6px; }
+  .row .name { flex:1; }
+  .row .meta { font-size:.8rem; color:var(--muted); }
+  .picker { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:10px 14px 14px; box-shadow:0 -4px 14px #0001; }
+  .picker .bases { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; }
+  .picker .bases button { width:100%; aspect-ratio:1/1; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #0002; cursor:pointer; padding:0; min-width:0; }
+  .picker .bases button.on { box-shadow:0 0 0 2px #263f55; }
+  .picker .shades button { width:44px; height:44px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #0002; cursor:pointer; padding:0; }
+  .picker .shades { display:flex; gap:8px; margin-top:10px; }
+  .picker .shades button { border-radius:10px; width:56px; height:44px; }
+  .picker .hint { font-size:.8rem; color:var(--muted); margin-bottom:8px; }
+  .hidden { display:none !important; }
+  .picker .close { margin-top:10px; background:none; border:0; color:var(--muted); font:inherit; padding:6px 0; }
+  .cells { display:grid; grid-template-columns:repeat(3, 56px); gap:8px; }
+  .cell { width:56px; height:56px; border-radius:10px; border:1px solid #c5ccd4; background:#fff; cursor:pointer; }
+  .cell.on { background:#263f55; border-color:#263f55; }
+  input[type=range] { width:100%; accent-color:#263f55; margin:6px 0 10px; }
+  .mini { min-height:34px; padding:4px 10px; border-radius:8px; border:1px solid #c5ccd4; background:#fff; color:#263542; font:inherit; font-size:.8rem; margin-left:4px; }
+  .mini.danger { color:#9b2d27; border-color:#e6c2be; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .lockchip { display:inline-flex; align-items:center; gap:4px; padding:4px 6px 4px 4px; border:1px solid #c5ccd4; border-radius:999px; background:#fff; }
+  .chipbtn { display:inline-flex; align-items:center; gap:6px; min-height:34px; background:none; border:0; font:inherit; color:var(--ink); }
+  .swatch.sm { width:20px; height:20px; flex-basis:20px; }
+  /* Stacked sections: open work at the top, locked items stack at the bottom */
+  .work { padding:4px 14px 8px; }
+  .stack { padding:4px 14px 24px; }
+  .sec { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .sec-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .sec-head h2 { margin:0; }
+  .tick, .pencil { min-width:44px; min-height:44px; border-radius:10px; border:1px solid #c5ccd4; background:#fff; color:#263542; font:inherit; font-size:1.1rem; }
+  .tick { background:#263f55; border-color:#263f55; color:#fff; }
+  .tick:disabled { opacity:.35; }
+  .stackrow { display:flex; align-items:center; gap:10px; padding:8px 10px; margin-bottom:8px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .stackrow .name { flex:1; font-size:.95rem; }
+  .stackrow .meta { font-size:.8rem; color:var(--muted); }
+  .stackrow .parts { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .partchip { display:inline-flex; align-items:center; gap:5px; min-height:34px; padding:3px 9px 3px 4px; border:1px solid #c5ccd4; border-radius:999px; background:#fff; font:inherit; font-size:.8rem; color:var(--ink); }
+  .dgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .dcard { display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 4px; border:1px solid #c5ccd4; border-radius:10px; background:#fff; font:inherit; font-size:.78rem; color:var(--ink); min-height:44px; }
+  .dcard.on { border-color:#263f55; box-shadow:0 0 0 2px #263f5533; }
+  .dcard svg { width:100%; max-width:56px; height:auto; display:block; border:1px solid #9aa4ae; border-radius:2px; }
+  .dcard.soon { opacity:.45; }
+  .group { font-size:.75rem; color:var(--muted); margin:10px 0 6px; text-transform:uppercase; letter-spacing:.05em; }
+  .dcard.add { border-style:dashed; }
+  .mini { min-height:34px; padding:4px 10px; border-radius:8px; border:1px solid #c5ccd4; background:#fff; color:#263542; font:inherit; font-size:.8rem; }
+  .mini.danger { color:#9b2d27; border-color:#e6c2be; }
+  .modebar { display:flex; gap:8px; padding:10px 14px 0; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pair p { margin:4px 0 6px; font-size:.85rem; color:var(--muted); }
+  .flag-box svg { display:block; width:100%; height:auto; border-radius:4px; }
+  .score-big { font-size:2.2rem; font-weight:700; text-align:center; margin:8px 0 12px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+</style>
 </head>
 <body>
-<header class="game-header">
-  <div>
-    <h1>Flag of the Day</h1>
-    <p>Rebuild today's flag one description at a time.</p>
-  </div>
-  <a href="editor.html">Flag editor</a>
+<header>
+  <h1>Flag game</h1>
+  <button id="reset">Reset</button>
 </header>
-<main class="game-main">
-  <section class="game-panel">
-    <div class="game-title">
-      <div>
-        <p class="eyebrow" id="challengeDate">Loading today's challenge…</p>
-        <h2 id="challengeName">Flag of the day</h2>
-      </div>
+<div id="modes"></div>
+<div class="stage" id="stage"></div>
+<main class="work" id="work"></main>
+<div class="stack" id="stack"></div>
+<div class="picker hidden" id="picker"></div>
+
+<script src="parser.js"></script>
+<script>
+// Colours come only from the database (flags.json). The same hex values, grouped the same way
+// the game groups them, are embedded here as a fallback for when the file can't be fetched.
+const EMBEDDED_PALETTE = ['#000000','#0033A0','#007A33','#009246','#10069F','#74ACDF','#CC092F','#CE1126',
+  '#D50032','#D90012','#F2A800','#FCD116','#FEDD00','#FF0000','#FFFFFF'];
+const NAMED_HEX = { red:'#CE1126', green:'#009246', yellow:'#FCD116' };
+const BASE_ORDER = ['black','white','red','yellow','blue','green','orange'];
+const BASE_FAMILY = { black:'neutral-dark', white:'neutral-light', red:'red', yellow:'yellow', blue:'blue', green:'green', orange:'orange' };
+const GREY = '#d9d9d9';
+let BASES = {};   // base name -> shades (hex), lightest first
+
+function hueFamily(hex) {
+  const [r, g, b] = [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16) / 255);
+  const [h, l, s] = rgbToHls(r, g, b);
+  const hue = h * 360;
+  if (s <= 0.12) return { family: 'neutral', lightness: l };
+  let family = 'pink';
+  if (hue < 15 || hue >= 345) family = 'red';
+  else if (hue < 45) family = 'orange';
+  else if (hue < 70) family = 'yellow';
+  else if (hue < 170) family = 'green';
+  else if (hue < 200) family = 'cyan';
+  else if (hue < 255) family = 'blue';
+  else if (hue < 290) family = 'purple';
+  return { family, lightness: l };
+}
+function rgbToHls(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  let h = 0, s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, l, s];
+}
+
+// Approximate shades the player picks from. Each reference is matched to the nearest database
+// colour of the same family, and the element is filled with that exact database hex.
+const BASE_REFS = {
+  black:  ['#000000', '#222222'],
+  white:  ['#FFFFFF', '#E8E8E8'],
+  red:    ['#FF0000', '#CE1126', '#8B1A1A'],
+  yellow: ['#FFF200', '#FCD116', '#E6B800'],
+  blue:   ['#74ACDF', '#0033A0', '#002868'],
+  green:  ['#00A651', '#009246', '#006B3F'],
+  orange: ['#FF7F00', '#FFA500', '#CC5500']
+};
+const MATCH_DISTANCE = 110;   // how far a reference can be from a database colour and still match
+
+function rgbOf(hex) { return [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16)); }
+function colourDistance(a, b) {
+  const [x, y] = [rgbOf(a), rgbOf(b)];
+  return Math.hypot(x[0]-y[0], x[1]-y[1], x[2]-y[2]);
+}
+
+function buildPalette(hexes) {
+  const unique = [...new Set(hexes.map(h => h.toUpperCase()).filter(h => /^#[0-9A-F]{6}$/.test(h)))];
+  const info = unique.map(hex => ({ hex, ...hueFamily(hex) }));
+  BASES = {};
+  for (const base of BASE_ORDER) {
+    const want = BASE_FAMILY[base];
+    let pool;
+    if (want === 'neutral-dark') pool = info.filter(i => i.family === 'neutral' && i.lightness < 0.5);
+    else if (want === 'neutral-light') pool = info.filter(i => i.family === 'neutral' && i.lightness >= 0.5);
+    else pool = info.filter(i => i.family === want);
+    if (!pool.length) continue;
+    const shades = [];
+    for (const ref of BASE_REFS[base]) {
+      let best = null, bestD = Infinity;
+      for (const candidate of pool) {
+        const d = colourDistance(ref, candidate.hex);
+        if (d < bestD) { bestD = d; best = candidate.hex; }
+      }
+      if (best && bestD <= MATCH_DISTANCE && !shades.some(sh => sh.hex === best)) {
+        shades.push({ hex: best, swatch: ref });   // the swatch shows the approximate reference
+      }
+    }
+    if (shades.length) BASES[base] = shades;
+  }
+}
+
+async function loadPalette() {
+  let hexes = EMBEDDED_PALETTE;
+  try {
+    const res = await fetch('flags.json', { cache: 'no-store' });
+    if (res.ok) hexes = extractHexes(await res.text());
+  } catch (e) { /* file:// or offline: use the embedded list */ }
+  buildPalette(hexes);
+}
+function extractHexes(text) {
+  const found = text.match(/#[0-9a-fA-F]{6}\b/g) || [];
+  for (const [name, hex] of Object.entries(NAMED_HEX)) if (new RegExp('"' + name + '"').test(text)) found.push(hex);
+  return found;
+}
+const RATIO_VALUES = { '3:2':1.5, '2:1':2, '4:3':4/3, '5:3':5/3, '1:1':1 };
+
+// ---------- Design catalogue ----------
+// Each division or element is one entry: options, parts, and how it draws. Icons are drawn by the same code.
+const ctxFor = (iconMode) => ({
+  fill: id => {
+    if (iconMode) {
+      if (id === 'field') return '#ffffff';
+      if (id === 'icon' || id.endsWith('-fimb')) return '#000000';
+      const n = parseInt(id.replace(/\D/g, ''), 10) || 0;
+      return n % 2 ? '#ffffff' : '#000000';
+    }
+    return state.colors[id] || GREY;
+  },
+  ol: id => (iconMode || state.colors[id]) ? '' : ' stroke="#3d4853" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"',
+  reg: (id, shape) => iconMode ? shape : `<g data-region="${id}">${shape}</g>`
+});
+const rectShape = (c, id, x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.fill(id)}"${c.ol(id)}/>`;
+const polyShape = (c, id, pts) => `<polygon points="${pts}" fill="${c.fill(id)}"${c.ol(id)}/>`;
+const fieldPart = { id:'field', label:'Field' };
+const pills = (key, values, def) => ({ key, type:'pills', values, def });
+const toggle = (key, def = false) => ({ key, type:'toggle', def });
+
+const DIVISIONS = {
+  plain: { label:'plain', group:'Basic', options:[], parts: () => [fieldPart],
+    draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) },
+  horizontal: { label:'horizontal', group:'Basic', options:[pills('n', [2,3,4,5,6,7], 3)],
+    parts: o => Array.from({ length:o.n }, (_, i) => ({ id:`h${i}`, label:`Stripe ${i+1} (top to bottom)` })),
+    draw: (o, W, H, c) => Array.from({ length:o.n }, (_, i) => c.reg(`h${i}`, rectShape(c, `h${i}`, 0, i*H/o.n, W, H/o.n))).join('') },
+  vertical: { label:'vertical', group:'Basic', options:[pills('n', [2,3,4,5,6,7], 3)],
+    parts: o => Array.from({ length:o.n }, (_, i) => ({ id:`v${i}`, label:`Stripe ${i+1} (left to right)` })),
+    draw: (o, W, H, c) => Array.from({ length:o.n }, (_, i) => c.reg(`v${i}`, rectShape(c, `v${i}`, i*W/o.n, 0, W/o.n, H))).join('') },
+  cross: { label:'cross', group:'Basic', options:[pills('style', ['nordic','greek'], 'nordic'), toggle('fimb')],
+    parts: o => [fieldPart, { id:'cross', label:'Cross' }, ...(o.fimb ? [{ id:'fimb', label:'Fimbriation' }] : [])],
+    draw: (o, W, H, c) => {
+      const t = 0.2*H, cx = o.style === 'nordic' ? 0.3125*W : W/2, band = 0.02*H;
+      let s = c.reg('field', rectShape(c, 'field', 0, 0, W, H));
+      if (o.fimb) s += `<g data-region="fimb"><rect x="${cx - t/2 - band}" y="0" width="${t + 2*band}" height="${H}" fill="${c.fill('fimb')}"/><rect x="0" y="${H/2 - t/2 - band}" width="${W}" height="${t + 2*band}" fill="${c.fill('fimb')}"/></g>`;
+      return s + c.reg('cross', rectShape(c, 'cross', cx - t/2, 0, t, H) + rectShape(c, 'cross', 0, H/2 - t/2, W, t));
+    } },
+  triangular: { label:'triangular', group:'Basic', options:[], parts: () => [fieldPart, { id:'tri', label:'Hoist triangle' }],
+    draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) + c.reg('tri', polyShape(c, 'tri', `0,0 0,${H} ${W/2},${H/2}`)) },
+  canton: { label:'canton', group:'Basic', options:[], parts: () => [fieldPart, { id:'canton', label:'Canton' }],
+    draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) + c.reg('canton', rectShape(c, 'canton', 0, 0, W/2, H/2)) },
+  diagonal: { label:'diagonal', group:'Diagonal', options:[], parts: () => [fieldPart, { id:'diag', label:'Field (fly side)' }],
+    draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) + c.reg('diag', polyShape(c, 'diag', `${W},0 ${W},${H} 0,${H}`)) },
+  pall: { label:'pall', group:'Diagonal', options:[], parts: () => [fieldPart, { id:'pall', label:'Pall' }],
+    draw: (o, W, H, c) => {
+      const t = 0.25*H;
+      return c.reg('field', rectShape(c, 'field', 0, 0, W, H)) +
+        `<g data-region="pall"><line x1="0" y1="0" x2="${W/2}" y2="${H/2}" stroke="${c.fill('pall')}" stroke-width="${t}"/><line x1="${W}" y1="0" x2="${W/2}" y2="${H/2}" stroke="${c.fill('pall')}" stroke-width="${t}"/><line x1="${W/2}" y1="${H/2}" x2="${W/2}" y2="${H}" stroke="${c.fill('pall')}" stroke-width="${t}"/></g>`;
+    } },
+  lozenge: { label:'lozenge', group:'Shapes', options:[], parts: () => [fieldPart, { id:'lozenge', label:'Lozenge' }],
+    draw: (o, W, H, c) => c.reg('field', rectShape(c, 'field', 0, 0, W, H)) +
+      c.reg('lozenge', polyShape(c, 'lozenge', `${W/2},${H*0.1} ${W*0.85},${H/2} ${W/2},${H*0.9} ${W*0.15},${H/2}`)) },
+  radial: { label:'radial', group:'Shapes', options:[], parts: () => [{ id:'top', label:'Top' }, { id:'right', label:'Fly' }, { id:'bottom', label:'Bottom' }, { id:'left', label:'Hoist' }],
+    draw: (o, W, H, c) => {
+      const mx = W/2, my = H/2;
+      return c.reg('top', polyShape(c, 'top', `0,0 ${W},0 ${mx},${my}`)) + c.reg('right', polyShape(c, 'right', `${W},0 ${W},${H} ${mx},${my}`)) +
+        c.reg('bottom', polyShape(c, 'bottom', `0,${H} ${W},${H} ${mx},${my}`)) + c.reg('left', polyShape(c, 'left', `0,0 0,${H} ${mx},${my}`));
+    } },
+  chequered: { label:'chequered', group:'Shapes', options:[pills('cols', [2,3,4], 2), pills('rows', [2,3,4], 2)],
+    parts: o => { const list = []; for (let r = 0; r < o.rows; r++) for (let k = 0; k < o.cols; k++) list.push({ id:`c${r}-${k}`, label:`Square row ${r+1}, column ${k+1}` }); return list; },
+    draw: (o, W, H, c) => { let s = ''; for (let r = 0; r < o.rows; r++) for (let k = 0; k < o.cols; k++) { const id = `c${r}-${k}`; s += c.reg(id, rectShape(c, id, k*W/o.cols, r*H/o.rows, W/o.cols, H/o.rows)); } return s; } },
+  rays: { label:'rays', group:'Shapes', options:[pills('n', [8,12,16], 12)],
+    parts: o => Array.from({ length:o.n }, (_, i) => ({ id:`r${i}`, label:`Ray ${i+1}` })),
+    draw: (o, W, H, c) => {
+      const cx = W/2, cy = H/2, R = W + H;
+      let s = '';
+      for (let i = 0; i < o.n; i++) {
+        const a1 = 2*Math.PI*i/o.n, a2 = 2*Math.PI*(i+1)/o.n;
+        const pts = `${cx},${cy} ${(cx + R*Math.cos(a1)).toFixed(1)},${(cy + R*Math.sin(a1)).toFixed(1)} ${(cx + R*Math.cos(a2)).toFixed(1)},${(cy + R*Math.sin(a2)).toFixed(1)}`;
+        s += c.reg(`r${i}`, polyShape(c, `r${i}`, pts));
+      }
+      return s;
+    } }
+};
+
+// Elements are placed charges and overlays. Size is a fraction of the flag height unless the element says it is a width.
+const ELEMENTS = {
+  band: { label:'stripe / band', group:'Stripes', sizeLabel:'Width', options:[pills('orientation', ['vertical','horizontal'], 'vertical')], usesPosition: true, def:{ size:0.33 },
+    draw: (e, W, H, c) => {
+      const o = e.opts;
+      if (o.orientation === 'vertical') {
+        const w = o.size*W;
+        return c.reg(e.id, rectShape(c, e.id, o.x*W - w/2, 0, w, H));
+      }
+      const h = o.size*H;
+      return c.reg(e.id, rectShape(c, e.id, 0, o.y*H - h/2, W, h));
+    } },
+  cross: { label:'cross', group:'Crosses', sizeLabel:'Size', options:[toggle('fimb')], usesPosition: true,
+    draw: (e, W, H, c) => {
+      const cx = e.opts.x*W, cy = e.opts.y*H, t = e.opts.size*0.4*H, band = 0.02*H;
+      let s = '';
+      if (e.opts.fimb) s += `<g data-region="${e.id}-fimb"><rect x="${cx - t/2 - band}" y="0" width="${t + 2*band}" height="${H}" fill="${c.fill(`${e.id}-fimb`)}"/><rect x="0" y="${cy - t/2 - band}" width="${W}" height="${t + 2*band}" fill="${c.fill(`${e.id}-fimb`)}"/></g>`;
+      return s + c.reg(e.id, rectShape(c, e.id, cx - t/2, 0, t, H) + rectShape(c, e.id, 0, cy - t/2, W, t));
+    } },
+  saltire: { label:'saltire', group:'Crosses', sizeLabel:'Width', options:[toggle('fimb')], usesPosition: false, spansField: true, def:{ size:0.5 },
+    draw: (e, W, H, c) => {
+      const t = e.opts.size*0.4*H, band = 0.02*H;
+      let s = '';
+      if (e.opts.fimb) s += `<g data-region="${e.id}-fimb"><line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c.fill(`${e.id}-fimb`)}" stroke-width="${t + 2*band}"/><line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c.fill(`${e.id}-fimb`)}" stroke-width="${t + 2*band}"/></g>`;
+      return s + c.reg(e.id, `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c.fill(e.id)}" stroke-width="${t}"/><line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c.fill(e.id)}" stroke-width="${t}"/>`);
+    } },
+  triangle: { label:'triangle', group:'Shapes', sizeLabel:'Width', options:[pills('edge', ['hoist','fly'], 'hoist')], usesPosition: false, def:{ size:0.4 },
+    draw: (e, W, H, c) => {
+      const w = e.opts.size*W;
+      const pts = e.opts.edge === 'hoist' ? `0,0 0,${H} ${w},${H/2}` : `${W},0 ${W},${H} ${W-w},${H/2}`;
+      return c.reg(e.id, polyShape(c, e.id, pts));
+    } },
+  square: { label:'square', group:'Shapes', sizeLabel:'Size', options:[], usesPosition: true,
+    draw: (e, W, H, c) => { const s = e.opts.size*H; return c.reg(e.id, rectShape(c, e.id, e.opts.x*W - s/2, e.opts.y*H - s/2, s, s)); } },
+  disc: { label:'circle', group:'Shapes', sizeLabel:'Size', options:[toggle('fimb')], usesPosition: true,
+    draw: (e, W, H, c) => {
+      const cx = e.opts.x*W, cy = e.opts.y*H, r = e.opts.size*H/2;
+      let s = '';
+      if (e.opts.fimb) s += `<circle cx="${cx}" cy="${cy}" r="${r + 0.02*H}" fill="${c.fill(`${e.id}-fimb`)}"/>`;
+      return s + c.reg(e.id, `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.fill(e.id)}"${c.ol(e.id)}/>`);
+    } },
+  star: { label:'star', group:'Shapes', sizeLabel:'Size', options:[pills('points', [5,6,8], 5), toggle('fimb')], usesPosition: true,
+    draw: (e, W, H, c) => {
+      const cx = e.opts.x*W, cy = e.opts.y*H, R = e.opts.size*H/2, n = e.opts.points;
+      const pts = [];
+      for (let i = 0; i < n*2; i++) { const rad = i % 2 === 0 ? R : R*0.4, a = -Math.PI/2 + i*Math.PI/n; pts.push(`${(cx + rad*Math.cos(a)).toFixed(1)},${(cy + rad*Math.sin(a)).toFixed(1)}`); }
+      let s = '';
+      if (e.opts.fimb) { const band = 0.02*H, fc = c.fill(`${e.id}-fimb`); s += `<polygon points="${pts.join(' ')}" fill="${fc}" stroke="${fc}" stroke-width="${band*2}" stroke-linejoin="miter"/>`; }
+      return s + c.reg(e.id, `<polygon points="${pts.join(' ')}" fill="${c.fill(e.id)}"${c.ol(e.id)}/>`);
+    } },
+  sun: { label:'sun', group:'Shapes', sizeLabel:'Size', options:[pills('points', [12,16], 12)], usesPosition: true,
+    draw: (e, W, H, c) => {
+      const cx = e.opts.x*W, cy = e.opts.y*H, R = e.opts.size*H/2, n = e.opts.points;
+      const pts = [];
+      for (let i = 0; i < n*2; i++) { const rad = i % 2 === 0 ? R : R*0.7, a = -Math.PI/2 + i*Math.PI/n; pts.push(`${(cx + rad*Math.cos(a)).toFixed(1)},${(cy + rad*Math.sin(a)).toFixed(1)}`); }
+      return c.reg(e.id, `<polygon points="${pts.join(' ')}" fill="${c.fill(e.id)}"${c.ol(e.id)}/>`);
+    } },
+  moon: { label:'moon', group:'Shapes', sizeLabel:'Size', options:[], usesPosition: true,
+    draw: (e, W, H, c) => {
+      const cx = e.opts.x*W, cy = e.opts.y*H, r = e.opts.size*H/2;
+      return c.reg(e.id, `<path d="M${cx} ${cy-r} A${r} ${r} 0 1 0 ${cx} ${cy+r} A${r*0.8} ${r} 0 1 1 ${cx} ${cy-r}Z" fill="${c.fill(e.id)}"${c.ol(e.id)}/>`);
+    } },
+  border: { label:'border', group:'Borders', sizeLabel:'Width', options:[], usesPosition: false, def:{ size:0.12 },
+    draw: (e, W, H, c) => {
+      const w = e.opts.size*H;
+      return `<g data-region="${e.id}"><rect x="${w/2}" y="${w/2}" width="${W-w}" height="${H-w}" fill="none" stroke="${c.fill(e.id)}" stroke-width="${w}"${c.ol(e.id)}/></g>`;
+    } },
+  canton: { label:'canton', group:'Shapes', sizeLabel:'Size', options:[], usesPosition: false, def:{ size:0.5 },
+    draw: (e, W, H, c) => c.reg(e.id, rectShape(c, e.id, 0, 0, e.opts.size*W, e.opts.size*H)) }
+};
+
+function defaultOpts(options) { const o = {}; for (const opt of options) o[opt.key] = opt.def; return o; }
+const usesPosition = type => ELEMENTS[type].usesPosition;
+function newOpts(type) { return { x:0.5, y:0.5, size:0.5, ...(ELEMENTS[type].def || {}), ...defaultOpts(ELEMENTS[type].options) }; }
+
+// ---------- State ----------
+// Ratio, division and elements each have a locked flag. Locked items stack at the bottom in the order they were locked.
+const state = {
+  ratio: '3:2', ratioLocked: false,
+  division: { type:'plain', opts:{} }, divLocked: false,
+  colors: {},                 // part id -> hex from the database palette
+  elements: [],               // { id, type, opts, locked }
+  lockOrder: [],              // 'ratio' | 'division' | element ids, in the order they were locked
+  addType: null,              // element type whose add panel is open
+  draft: null,                // { type, opts } for an element being added
+  sel: null,                  // selected part id
+  picker: null                // { id, base }
+};
+let nextElId = 1;
+const RATIOS = ['3:2','2:1','4:3','5:3','1:1'];
+
+function newDivision(type) { return { type, opts: defaultOpts(DIVISIONS[type].options) }; }
+state.division = newDivision('plain');
+
+function lockItem(key) {
+  if (key === 'ratio') state.ratioLocked = true;
+  if (key === 'division') state.divLocked = true;
+  if (!state.lockOrder.includes(key)) state.lockOrder.push(key);
+}
+function unlockItem(key) {
+  if (key === 'ratio') state.ratioLocked = false;
+  if (key === 'division') state.divLocked = false;
+  state.lockOrder = state.lockOrder.filter(k => k !== key);
+}
+
+// ---------- Drawing ----------
+function flagW(H) { return Math.round(H * (RATIO_VALUES[state.ratio])); }
+function drawFlag() {
+  const H = 200, W = flagW(H), c = ctxFor(false);
+  let s = `<svg class="flag" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  s += DIVISIONS[state.division.type].draw(state.division.opts, W, H, c);
+  for (const e of state.elements) s += ELEMENTS[e.type].draw(e, W, H, c);
+  return s + '</svg>';
+}
+// Small black and white icon for a design, drawn with the same code as the flag
+function iconSVG(draw, options, extra = {}, isElement = false) {
+  const W = 60, H = 40, c = ctxFor(true);
+  const opts = { ...defaultOpts(options), x:0.5, y:0.5, size:0.5, ...extra };
+  // Element drawing takes an element object; division drawing takes its options directly
+  const body = isElement ? draw({ id:'icon', type:null, opts }, W, H, c) : draw(opts, W, H, c);
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`;
+}
+
+function partsFor() {
+  const parts = DIVISIONS[state.division.type].parts(state.division.opts).map(p => ({ ...p }));
+  return parts;
+}
+function elementParts(e) {
+  const label = ELEMENTS[e.type].label;
+  const parts = [{ id:e.id, label }];
+  if (e.opts.fimb) parts.push({ id:`${e.id}-fimb`, label:`${label} fimbriation` });
+  return parts;
+}
+
+// ---------- Controls ----------
+function optionControls(options, values, target) {
+  return options.map(opt => {
+    if (opt.type === 'toggle') {
+      const on = !!values[opt.key];
+      return `<div class="label">${opt.key === 'fimb' ? 'Fimbriation' : opt.key}</div><div class="pills"><button class="pill ${on?'on':''}" data-opt="${opt.key}" data-target="${target}" data-toggle="1">${on?'On':'Off'}</button></div>`;
+    }
+    const name = { n:'Number', cols:'Columns', rows:'Rows', points:'Points', orientation:'Direction', style:'Style' }[opt.key] || opt.key;
+    return `<div class="label">${name}</div><div class="pills">` +
+      opt.values.map(v => `<button class="pill ${values[opt.key]===v?'on':''}" data-opt="${opt.key}" data-target="${target}" data-val="${v}">${v}</button>`).join('') + `</div>`;
+  }).join('');
+}
+function placementControls(opts, type, target) {
+  if (!usesPosition(type)) return '';
+  if (type === 'band') {
+    // A vertical stripe only needs across; a horizontal stripe only needs down
+    const vertical = opts.orientation === 'vertical';
+    const key = vertical ? 'x' : 'y', label = vertical ? 'Across' : 'Down';
+    return `<div class="label">${label}: <span data-readout="${key}">${Math.round(opts[key]*100)}%</span></div>
+      <input type="range" min="0.05" max="0.95" step="0.05" value="${opts[key]}" data-slide="${key}" data-target="${target}">`;
+  }
+  const grid = [0.2, 0.5, 0.8], cells = [];
+  for (const y of grid) for (const x of grid) {
+    const on = Math.abs(opts.x - x) < 0.01 && Math.abs(opts.y - y) < 0.01;
+    cells.push(`<button class="cell ${on?'on':''}" data-gx="${x}" data-gy="${y}" data-target="${target}" aria-label="${x}, ${y}"></button>`);
+  }
+  return `<div class="label">Quick position</div><div class="cells">${cells.join('')}</div>
+    <div class="label">Across: <span data-readout="x">${Math.round(opts.x*100)}%</span></div>
+    <input type="range" min="0.05" max="0.95" step="0.05" value="${opts.x}" data-slide="x" data-target="${target}">
+    <div class="label">Down: <span data-readout="y">${Math.round(opts.y*100)}%</span></div>
+    <input type="range" min="0.05" max="0.95" step="0.05" value="${opts.y}" data-slide="y" data-target="${target}">`;
+}
+function sizeControl(opts, type, target) {
+  const label = ELEMENTS[type] ? ELEMENTS[type].sizeLabel : 'Size';
+  return `<div class="label">${label}: <span data-readout="size">${Math.round(opts.size*100)}%</span></div>
+    <input type="range" min="0.05" max="1" step="0.05" value="${opts.size}" data-slide="size" data-target="${target}">`;
+}
+function partChips(parts) {
+  return `<div class="parts">${parts.map(p => {
+    const sw = state.colors[p.id] || GREY;
+    return `<button class="partchip" data-part="${p.id}"><span class="swatch sm" style="background:${sw}"></span>${p.label}</button>`;
+  }).join('')}</div>`;
+}
+
+// ---------- Sections ----------
+function ratioSection() {
+  return `<div class="sec"><div class="sec-head"><h2>Ratio</h2>
+    <button class="tick" data-lock="ratio" aria-label="Lock ratio">✓</button></div>
+    <div class="pills">${RATIOS.map(r => `<button class="pill ${state.ratio===r?'on':''}" data-ratio="${r}">${r}</button>`).join('')}</div></div>`;
+}
+
+function divisionSection() {
+  const groups = ['Basic', 'Diagonal', 'Shapes'];
+  const cards = groups.map(g => {
+    const items = Object.keys(DIVISIONS).filter(id => DIVISIONS[id].group === g);
+    return `<div class="group">${g}</div><div class="dgrid">${items.map(id => {
+      const d = DIVISIONS[id];
+      return `<button class="dcard ${state.division.type===id?'on':''}" data-div="${id}">${iconSVG(d.draw, d.options)}<span>${d.label}</span></button>`;
+    }).join('')}</div>`;
+  }).join('');
+  const opts = DIVISIONS[state.division.type].options;
+  return `<div class="sec"><div class="sec-head"><h2>Background / field division</h2>
+    <button class="tick" data-lock="division" aria-label="Lock division">✓</button></div>
+    ${cards}
+    ${opts.length ? `<div class="panel">${optionControls(opts, state.division.opts, 'division')}</div>` : ''}
+    <div class="label" style="margin-top:10px">Colour the parts</div>
+    ${partChips(partsFor())}</div>`;
+}
+
+function elementsSection() {
+  const groups = ['Stripes', 'Crosses', 'Shapes', 'Borders'];
+  const cards = groups.map(g => {
+    // Once an element is selected, only that element shows until it is deselected
+    const items = Object.keys(ELEMENTS).filter(id => ELEMENTS[id].group === g && (!state.addType || state.addType === id));
+    if (!items.length) return '';
+    return `<div class="group">${g}</div><div class="dgrid">${items.map(id => {
+      const d = ELEMENTS[id];
+      return `<button class="dcard ${state.addType===id?'on':''}" data-addtype="${id}">${iconSVG(d.draw, d.options, { ...(d.def||{}), points: d.options.find(o=>o.key==='points')?.def }, true)}<span>${d.label}</span></button>`;
+    }).join('')}</div>`;
+  }).join('');
+  let addPanel = '';
+  if (state.addType && state.draft) {
+    const d = ELEMENTS[state.addType];
+    addPanel = `<div class="panel">${optionControls(d.options, state.draft.opts, 'draft')}${placementControls(state.draft.opts, state.addType, 'draft')}${sizeControl(state.draft.opts, state.addType, 'draft')}
+      <div class="pills" style="margin-top:12px"><button class="tick" data-add-el="1" aria-label="Add">✓ Add ${d.label}</button></div></div>`;
+  }
+  const open = state.elements.filter(e => !e.locked);
+  const openHtml = open.map(e => {
+    const d = ELEMENTS[e.type];
+    return `<div class="panel"><div class="sec-head"><span class="label" style="margin:0">${d.label}</span>
+      <span><button class="mini danger" data-remove="${e.id}">Remove</button>
+      <button class="tick" data-lock-el="${e.id}" aria-label="Lock ${d.label}">✓</button></span></div>
+      ${partChips(elementParts(e))}
+      ${optionControls(d.options, e.opts, e.id)}${placementControls(e.opts, e.type, e.id)}${sizeControl(e.opts, e.type, e.id)}</div>`;
+  }).join('');
+  return `<div class="sec"><div class="sec-head"><h2>Elements</h2></div>${cards}${addPanel}${openHtml}</div>`;
+}
+
+function stackHtml() {
+  const rows = [];
+  for (const key of state.lockOrder) {
+    if (key === 'ratio' && state.ratioLocked) rows.push(`<div class="stackrow"><span class="name">Ratio · ${state.ratio}</span><button class="pencil" data-unlock="ratio" aria-label="Edit ratio">✎</button></div>`);
+    else if (key === 'division' && state.divLocked) {
+      const d = DIVISIONS[state.division.type];
+      rows.push(`<div class="stackrow"><div style="flex:1"><div class="name">Field · ${d.label}</div>${partChips(partsFor())}</div><button class="pencil" data-unlock="division" aria-label="Edit division">✎</button></div>`);
+    } else {
+      const e = state.elements.find(item => item.id === key);
+      if (e && e.locked) rows.push(`<div class="stackrow"><div style="flex:1">${partChips(elementParts(e))}</div><button class="pencil" data-unlock-el="${e.id}" aria-label="Edit ${ELEMENTS[e.type].label}">✎</button></div>`);
+    }
+  }
+  return rows.join('');
+}
+
+// ---------- Render ----------
+function render() {
+  document.getElementById('stage').innerHTML = drawFlag();
+  document.getElementById('modes').innerHTML = modeBar();
+  if (GAME.submitted && GAME.result) {
+    document.getElementById('work').innerHTML = revealSection();
+    document.getElementById('stack').innerHTML = '';
+    document.getElementById('picker').classList.add('hidden');
+    bind();
+    return;
+  }
+  const work = [];
+  if (!state.ratioLocked) work.push(ratioSection());
+  if (!state.divLocked) work.push(divisionSection());
+  work.push(elementsSection());
+  work.push(submitBar());
+  document.getElementById('work').innerHTML = work.join('');
+  document.getElementById('stack').innerHTML = stackHtml();
+  renderPicker();
+  bind();
+}
+
+function renderPicker() {
+  const box = document.getElementById('picker');
+  if (!state.picker) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  const { base } = state.picker;
+  const bases = BASE_ORDER.filter(b => BASES[b]);
+  let html = `<div class="hint">Choose a colour</div><div class="bases">` +
+    bases.map(b => {
+      const mid = BASES[b][Math.floor(BASES[b].length/2)];
+      return `<button data-base="${b}" data-count="${BASES[b].length}" class="${base===b?'on':''}" style="background:${mid.swatch}" aria-label="${b}"></button>`;
+    }).join('') + `</div>`;
+  // Only offer shades when there is more than one to choose from
+  if (base && BASES[base] && BASES[base].length > 1) {
+    html += `<div class="hint" style="margin-top:12px">Shade</div><div class="shades">` +
+      BASES[base].map(sh => `<button data-shade="${sh.hex}" style="background:${sh.swatch}" aria-label="shade"></button>`).join('') + `</div>`;
+  }
+  html += `<button class="close" data-close="1">Done</button>`;
+  box.innerHTML = html;
+}
+
+// ---------- Actions ----------
+function targetOpts(target) {
+  if (target === 'draft') return state.draft && state.draft.opts;
+  if (target === 'division') return state.division.opts;
+  const e = state.elements.find(item => item.id === target);
+  return e ? e.opts : null;
+}
+function findOption(target, key) {
+  if (target === 'division') return DIVISIONS[state.division.type].options.find(o => o.key === key);
+  if (target === 'draft') return ELEMENTS[state.addType].options.find(o => o.key === key);
+  const e = state.elements.find(item => item.id === target);
+  return e ? ELEMENTS[e.type].options.find(o => o.key === key) : null;
+}
+
+function bind() {
+  document.querySelectorAll('[data-ratio]').forEach(b => b.onclick = () => { state.ratio = b.dataset.ratio; render(); });
+  document.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => { lockItem(b.dataset.lock); state.sel = null; state.picker = null; render(); });
+  document.querySelectorAll('[data-unlock]').forEach(b => b.onclick = () => { unlockItem(b.dataset.unlock); render(); });
+  document.querySelectorAll('[data-div]').forEach(b => b.onclick = () => { state.division = newDivision(b.dataset.div); state.sel = null; state.picker = null; render(); });
+  document.querySelectorAll('[data-addtype]').forEach(b => b.onclick = () => {
+    const type = b.dataset.addtype;
+    state.addType = state.addType === type ? null : type;
+    state.draft = state.addType ? { type, opts: newOpts(type) } : null;
+    render();
+  });
+  document.querySelectorAll('[data-add-el]').forEach(b => b.onclick = () => {
+    const id = 'e' + (nextElId++);
+    const e = { id, type: state.addType, opts: { ...state.draft.opts }, locked: false };
+    state.elements.push(e);
+    state.addType = null; state.draft = null;
+    state.sel = id; state.picker = { id, base: null };
+    render();
+  });
+  document.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
+    const opts = targetOpts(b.dataset.target), opt = findOption(b.dataset.target, b.dataset.opt);
+    if (!opts || !opt) return;
+    opts[b.dataset.opt] = opt.type === 'toggle' ? !opts[b.dataset.opt] : (typeof opt.values[0] === 'number' ? +b.dataset.val : b.dataset.val);
+    if (b.dataset.opt === 'n' || b.dataset.opt === 'cols' || b.dataset.opt === 'rows') { state.sel = null; state.picker = null; }
+    render();
+  });
+  document.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => {
+    const opts = targetOpts(b.dataset.target); if (!opts) return;
+    opts.x = +b.dataset.gx; opts.y = +b.dataset.gy; render();
+  });
+  document.querySelectorAll('[data-slide]').forEach(input => input.oninput = () => {
+    const opts = targetOpts(input.dataset.target); if (!opts) return;
+    opts[input.dataset.slide] = +input.value;
+    document.getElementById('stage').innerHTML = drawFlag();
+    bindFlagClicks();
+    const readout = input.parentElement.querySelector(`[data-readout="${input.dataset.slide}"]`);
+    if (readout) readout.textContent = Math.round(+input.value * 100) + '%';
+  });
+  document.querySelectorAll('[data-lock-el]').forEach(b => b.onclick = () => {
+    const e = state.elements.find(item => item.id === b.dataset.lockEl);
+    if (e) { e.locked = true; if (!state.lockOrder.includes(e.id)) state.lockOrder.push(e.id); }
+    state.sel = null; state.picker = null; render();
+  });
+  document.querySelectorAll('[data-unlock-el]').forEach(b => b.onclick = () => {
+    const e = state.elements.find(item => item.id === b.dataset.unlockEl);
+    if (e) { e.locked = false; state.lockOrder = state.lockOrder.filter(k => k !== e.id); }
+    render();
+  });
+  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => {
+    const id = b.dataset.remove;
+    state.elements = state.elements.filter(e => e.id !== id);
+    state.lockOrder = state.lockOrder.filter(k => k !== id);
+    delete state.colors[id]; delete state.colors[`${id}-fimb`];
+    if (state.sel === id) state.sel = null;
+    if (state.picker && state.picker.id === id) state.picker = null;
+    render();
+  });
+  document.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { state.sel = b.dataset.part; state.picker = { id: b.dataset.part, base: null }; render(); });
+  bindFlagClicks();
+  bindPicker();
+}
+
+function bindFlagClicks() {
+  document.querySelectorAll('#stage [data-region]').forEach(g => g.onclick = () => {
+    state.sel = g.dataset.region; state.picker = { id: g.dataset.region, base: null }; render();
+  });
+}
+function bindPicker() {
+  document.querySelectorAll('[data-base]').forEach(b => b.onclick = () => {
+    const base = b.dataset.base;
+    if (BASES[base] && BASES[base].length === 1) {
+      state.colors[state.picker.id] = BASES[base][0].hex;
+      state.picker = null;
+      render();
+      return;
+    }
+    state.picker.base = base; renderPicker(); bindPicker();
+  });
+  document.querySelectorAll('[data-shade]').forEach(b => b.onclick = () => { state.colors[state.picker.id] = b.dataset.shade; state.picker = null; render(); });
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { state.picker = null; render(); });
+}
+
+document.getElementById('reset').onclick = () => { resetBuilder(); render(); };
+
+// Delegated handlers for the game controls (they sit outside the builder's own bindings)
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-mode],[data-submit],[data-next],[data-back]');
+  if (!t) return;
+  if (t.dataset.mode) startMode(t.dataset.mode);
+  else if (t.dataset.submit) submitFlag();
+  else if (t.dataset.next) startMode('random');
+  else if (t.dataset.back) startMode('daily');
+});
+
+// ---------- Game: targets, modes, scoring ----------
+const GAME = { mode:'daily', target:null, submitted:false, result:null, lastRandom:null };
+const STORE_KEY = 'flagGame.v1';
+
+// Geometry names the scorer understands, and how each builder element is described in a record
+const ELEMENT_GEOMETRY = { star:'star', disc:'disc', moon:'moon', cross:'cross', saltire:'saltire', triangle:'triangle',
+  sun:'sun', square:'square', canton:'canton', border:'border', band:'band' };
+const GEOMETRY_ELEMENT = Object.fromEntries(Object.entries(ELEMENT_GEOMETRY).map(([k, v]) => [v, k]));
+
+function hexOf(value) {
+  if (!value) return null;
+  const hex = FlagParser.colourHex(String(value));
+  return hex ? hex.toUpperCase() : null;
+}
+
+// Convert a database flag (older 'divided' format, or the current tree format) into the scorer's record shape
+function normaliseTarget(f) {
+  const ratio = (f.format && f.format.ratio) || '3:2';
+  let field;
+  const raw = f.field || { type:'fill' };
+  if (raw.type === 'divided' && raw.divisions && raw.divisions.length) {
+    const d = raw.divisions[0], n = d.count || d.colours.length || 1;
+    field = { type:'split', orientation: d.orientation === 'vertical' ? 'vertical' : 'horizontal',
+      children: Array.from({ length:n }, (_, i) => {
+        const c = (d.colours || []).find(x => x.index === i);
+        const hex = c ? hexOf(c.hex || c.colour) : null;
+        return { size: 1/n, sizeStatus:'recognised', node: { type:'fill', colour: hex, hex } };
+      }) };
+  } else {
+    field = raw;
+  }
+  const overlays = (f.overlays || (f.charges || []).map(c => ({ geometry: c.name, colour: c.colour, hex: c.hex })))
+    .map(o => ({ geometry: o.geometry, colour: hexOf(o.hex || o.colour), hex: hexOf(o.hex || o.colour),
+      x: o.x ?? 0.5, y: o.y ?? 0.5, size: o.size ?? 0.5, points: o.points ?? null, anchor: o.anchor || 'centre',
+      fimbriation: o.fimbriation ? { colour: hexOf(o.fimbriation.hex || o.fimbriation.colour), hex: hexOf(o.fimbriation.hex || o.fimbriation.colour) } : null }));
+  return { country: f.country, format: { shape:'rectangle', ratio }, field: hexField(field), overlays };
+}
+function hexField(node) {
+  if (!node) return node;
+  if (node.type === 'fill') { const hex = hexOf(node.hex || node.colour); return { type:'fill', colour: hex, hex }; }
+  return { ...node, children: node.children.map(ch => ({ ...ch, node: hexField(ch.node) })) };
+}
+
+// Convert what the player built into the same record shape
+function builderRecord() {
+  const colourOf = id => state.colors[id] ? state.colors[id].toUpperCase() : null;
+  const fill = id => ({ type:'fill', colour: colourOf(id), hex: colourOf(id) });
+  const div = state.division, o = div.opts;
+  let field = fill('field');
+  const overlays = [];
+  if (div.type === 'plain') field = fill('field');
+  else if (div.type === 'horizontal' || div.type === 'vertical') {
+    const prefix = div.type === 'horizontal' ? 'h' : 'v';
+    field = { type:'split', orientation: div.type, children: Array.from({ length:o.n }, (_, i) =>
+      ({ size: 1/o.n, sizeStatus:'recognised', node: fill(`${prefix}${i}`) })) };
+  } else if (div.type === 'radial') {
+    // Radial is not a tree shape: its top colour is the field, and the division is kept as a named overlay
+    field = fill('top');
+    overlays.push({ geometry:'radial', colour: colourOf('top'), hex: colourOf('top'), x:0.5, y:0.5, size:1, anchor:'centre' });
+  } else if (div.type === 'chequered' || div.type === 'rays') {
+    field = fill(div.type === 'rays' ? 'r0' : 'c0-0');
+    overlays.push({ geometry: div.type, colour: field.colour, hex: field.colour, x:0.5, y:0.5, size:1, anchor:'centre' });
+  } else {
+    // cross, saltire, canton, triangular, diagonal, pall, lozenge: the field plus the named division part
+    const partId = { cross:'cross', saltire:'saltire', canton:'canton', triangular:'tri', diagonal:'diag', pall:'pall', lozenge:'lozenge' }[div.type];
+    field = fill('field');
+    if (partId) overlays.push({ geometry: div.type, colour: colourOf(partId), hex: colourOf(partId), x:0.5, y:0.5, size:0.5, anchor:'centre', fimbriation: o.fimb && colourOf('fimb') ? { colour: colourOf('fimb'), hex: colourOf('fimb') } : null });
+  }
+  for (const e of state.elements) {
+    const geometry = ELEMENT_GEOMETRY[e.type];
+    const colour = colourOf(e.id);
+    overlays.push({ geometry, colour, hex: colour, x: e.opts.x, y: e.opts.y, size: e.opts.size,
+      points: e.opts.points || null, orientation: e.opts.orientation || null, anchor:'centre',
+      fimbriation: e.opts.fimb && colourOf(`${e.id}-fimb`) ? { colour: colourOf(`${e.id}-fimb`), hex: colourOf(`${e.id}-fimb`) } : null });
+  }
+  return { format:{ shape:'rectangle', ratio: state.ratio }, field, overlays };
+}
+
+// Draw a record (target or guess) with the same shapes the builder uses
+function drawRecord(rec) {
+  const H = 200, W = RATIO_VALUES[rec.format.ratio] ? Math.round(H * RATIO_VALUES[rec.format.ratio]) : 300;
+  const colours = {};
+  const ctx = { fill: id => colours[id] || GREY, ol: () => '', reg: (id, shape) => shape };
+  let s = `<svg class="flag" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  for (const leaf of FlagParser.leaves(rec.field)) {
+    s += `<rect x="${leaf.x*W}" y="${leaf.y*H}" width="${leaf.w*W}" height="${leaf.h*H}" fill="${leaf.colour ? hexOf(leaf.colour) : GREY}"/>`;
+  }
+  rec.overlays.forEach((o, i) => {
+    const type = GEOMETRY_ELEMENT[o.geometry];
+    if (!type || !ELEMENTS[type]) return;
+    const id = `o${i}`;
+    colours[id] = o.hex || GREY;
+    if (o.fimbriation) colours[`${id}-fimb`] = o.fimbriation.hex || GREY;
+    const e = { id, type, opts: { x: o.x, y: o.y, size: o.size, points: o.points || 5, fimb: !!o.fimbriation, orientation: o.orientation || 'vertical', edge:'hoist' } };
+    s += ELEMENTS[type].draw(e, W, H, ctx);
+  });
+  return s + '</svg>';
+}
+
+function pickDaily() {
+  const d = new Date();
+  const dayNum = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 864e5);
+  return GAME_FLAGS[dayNum % GAME_FLAGS.length];
+}
+function pickRandom() {
+  let f;
+  do { f = GAME_FLAGS[Math.floor(Math.random() * GAME_FLAGS.length)]; }
+  while (GAME_FLAGS.length > 1 && f === GAME.lastRandom);
+  GAME.lastRandom = f;
+  return f;
+}
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+function loadStore() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } }
+function saveStore(obj) { try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (e) {} }
+
+function startMode(mode) {
+  GAME.mode = mode;
+  GAME.submitted = false; GAME.result = null;
+  const store = loadStore();
+  if (mode === 'daily') {
+    GAME.target = pickDaily();
+    const done = store.daily && store.daily.date === todayKey() && store.daily.country === GAME.target.country ? store.daily : null;
+    if (done) { GAME.submitted = true; GAME.result = done.result; }
+  } else {
+    GAME.target = pickRandom();
+  }
+  if (!GAME.submitted) resetBuilder();
+  render();
+}
+
+function resetBuilder() {
+  Object.assign(state, { ratio:'3:2', ratioLocked:false, division:newDivision('plain'), divLocked:false, colors:{}, elements:[],
+    lockOrder:[], addType:null, draft:null, sel:null, picker:null });
+}
+
+function submitFlag() {
+  const guess = builderRecord();
+  const target = normaliseTarget(GAME.target);
+  const s = FlagParser.score(target, guess);
+  GAME.result = { pct: s.pct, base: s.base, overlays: s.overlays,
+    ratio: guess.format.ratio === target.format.ratio };
+  GAME.submitted = true;
+  if (GAME.mode === 'daily') {
+    const store = loadStore();
+    store.daily = { date: todayKey(), country: GAME.target.country, result: GAME.result };
+    saveStore(store);
+  }
+  render();
+}
+
+function submitBar() {
+  return `<div class="sec" style="display:flex;justify-content:flex-end"><button class="tick" data-submit="1" aria-label="Submit">✓ Submit</button></div>`;
+}
+
+function revealSection() {
+  const t = GAME.target, r = GAME.result;
+  const targetRecord = normaliseTarget(t);
+  const label = GAME.mode === 'daily' ? `Flag of the day · ${todayKey()}` : 'Random flag';
+  return `<div class="sec">
+    <div class="sec-head"><h2>${label}</h2></div>
+    <div class="score-big">${r.pct}%</div>
+    <div class="pair">
+      <div><p class="muted">Yours</p><div class="flag-box">${drawFlag()}</div></div>
+      <div><p class="muted">${t.country}</p><div class="flag-box">${drawRecord(targetRecord)}</div></div>
     </div>
-    <p id="gameStatus" class="game-status" aria-live="polite">Loading flags…</p>
-    <div id="flagStage" class="flag-stage" aria-label="Flag preview"></div>
-    <section class="format-section">
-      <h3>Flag shape and ratio</h3>
-      <div id="formatRow"></div>
-    </section>
-    <section class="description-section">
-      <div class="description-heading">
-        <h3>Describe the flag</h3>
-        <p class="muted">Top line is foreground; bottom line is the field or background.</p>
-      </div>
-      <div id="lineEntry"></div>
-      <div id="lockedLines" class="locked-lines"></div>
-    </section>
-    <div class="game-actions">
-      <div id="scoreSummary" class="score-summary" aria-live="polite"></div>
-      <button id="revealButton" class="secondary" disabled>Reveal answer</button>
-    </div>
-    <section id="answerPanel" class="answer-panel hidden" aria-live="polite"></section>
-  </section>
-</main>
-<script src="parser.js?v=3"></script>
-<script src="flag-renderer.js"></script>
-<script src="game.js"></script>
+    <p class="muted">Field ${r.base}% · overlays ${r.overlays == null ? 'n/a' : r.overlays + '%'} · ratio ${r.ratio ? 'matches' : 'differs'}</p>
+    <div class="pills" style="margin-top:12px">
+      ${GAME.mode === 'random' ? '<button class="pill on" data-next="1">Another random flag</button>' : ''}
+      <button class="pill" data-back="1">Back to flag of the day</button>
+    </div></div>`;
+}
+
+function modeBar() {
+  return `<div class="modebar">
+    <button class="pill ${GAME.mode==='daily'?'on':''}" data-mode="daily">Flag of the day</button>
+    <button class="pill ${GAME.mode==='random'?'on':''}" data-mode="random">Random</button>
+  </div>`;
+}
+
+let GAME_FLAGS = [];
+loadPalette().then(async () => {
+  const res = await fetch('flags.json', { cache:'no-cache' });
+  GAME_FLAGS = (await res.json()).flags || [];
+  startMode('daily');
+});
+
+</script>
 </body>
 </html>

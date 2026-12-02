@@ -1,0 +1,53 @@
+/* Touch layer for the game. Applies on narrow or touch screens only. */
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1024px) {
+  html.touch-ui { --kb: 0px; }
+  html.touch-ui body { -webkit-text-size-adjust: 100%; }
+
+  /* Stop iOS zooming into fields, and give fields room for thumbs */
+  html.touch-ui input, html.touch-ui textarea, html.touch-ui select { font-size: 16px; }
+  html.touch-ui textarea { min-height: 84px; }
+
+  html.touch-ui .game-main { padding: 0 8px; margin: 8px auto; }
+  html.touch-ui .game-panel { padding: 12px; border-radius: 10px; }
+  html.touch-ui .game-header { padding: 12px; }
+  html.touch-ui .game-header p { display: none; }
+
+  /* The flag is a fixed 3:2 band that never takes more than a third of the screen */
+  html.touch-ui .flag-stage { aspect-ratio: 3 / 2; max-height: 30vh; width: auto; max-width: 100%; margin: 8px auto; }
+
+  /* Suggestions move to the chip bar, so the dropdown is hidden */
+  html.touch-ui .suggest { display: none !important; }
+
+  /* Bigger targets */
+  html.touch-ui .line-tools button,
+  html.touch-ui .color-token,
+  html.touch-ui .game-actions button { min-width: 44px; min-height: 44px; }
+  html.touch-ui .color-choice { width: 40px; height: 40px; min-width: 40px; }
+  html.touch-ui .color-dot { width: 34px; height: 34px; flex-basis: 34px; }
+  html.touch-ui .game-line { padding: 10px; }
+  html.touch-ui .line-entry { grid-template-columns: minmax(0, 1fr) 52px; }
+  html.touch-ui .line-entry button { min-height: 52px; }
+
+  /* While typing, the flag becomes a pinned thumbnail */
+  html.touch-ui.is-typing .flag-stage {
+    position: sticky; top: 0; z-index: 5; width: 132px; max-width: 132px; max-height: none;
+    margin: 0 0 8px auto; box-shadow: 0 2px 8px #0002;
+  }
+
+  /* Chip bar sits directly above the on-screen keyboard */
+  .chip-bar {
+    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 30;
+    display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;
+    padding: 8px 10px; background: #eef1f4; border-top: 1px solid #d6dde4;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chip-bar::-webkit-scrollbar { display: none; }
+  .chip-bar.hidden { display: none; }
+  .chip-bar button {
+    flex: 0 0 auto; min-height: 40px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid #c6cdd4; background: #fff; color: #263542; font: inherit; font-size: 15px;
+  }
+  .chip-bar button.phrase { background: #263f55; border-color: #263f55; color: #fff; }
+  .chip-bar button.structure { color: #2f5d3a; border-color: #b9d3c0; }
+  html.touch-ui.has-bar { padding-bottom: 64px; }
+}

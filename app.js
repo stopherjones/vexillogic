@@ -650,7 +650,7 @@ $("importFile").onchange = async e => {
   e.target.value = "";
 };
 
-$("parserVersion").textContent = `Parser v${FlagParser.VERSION} loaded. Expected v3.`;
-$("parserVersion").style.color = FlagParser.VERSION === 3 ? "" : "#b03a2e";
+$("parserVersion").textContent = `Parser v${FlagParser.VERSION} loaded. Expected v4.`;
+$("parserVersion").style.color = FlagParser.VERSION === 4 ? "" : "#b03a2e";
 save();
 renderAll();
